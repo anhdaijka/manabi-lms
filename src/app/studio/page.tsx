@@ -198,7 +198,7 @@ async function StudioDashboardLoader() {
     redirect("/login?redirect=%2Fstudio");
   }
   if (data.status === "no_workspace") {
-    redirect("/onboarding");
+    redirect("/learn/become-teacher");
   }
 
   const kpiCards = [

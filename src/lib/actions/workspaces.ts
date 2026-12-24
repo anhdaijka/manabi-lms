@@ -71,6 +71,15 @@ export async function createWorkspaceAction(
     return { ok: false, error: "Bạn cần đăng nhập để tạo Workspace." };
   }
 
+  const adminCheck = await supabase.rpc("is_platform_admin");
+  if (!adminCheck.error && adminCheck.data !== true) {
+    return {
+      ok: false,
+      error:
+        "Chỉ quản trị viên mới có quyền tạo Workspace trực tiếp. Vui lòng gửi đơn đăng ký làm Giáo viên hoặc nhập mã mời.",
+    };
+  }
+
   const preset = SUBJECT_PRESETS[parsed.data.default_subject];
   const brandingConfig: Json = {
     skill_tags: preset.skillTags,
@@ -94,6 +103,13 @@ export async function createWorkspaceAction(
       return {
         ok: false,
         error: "Đường dẫn (slug) này đã được sử dụng. Vui lòng chọn slug khác.",
+      };
+    }
+    if (insertError.code === "42501") {
+      return {
+        ok: false,
+        error:
+          "Bạn chưa được cấp quyền Giáo viên. Vui lòng gửi đơn đăng ký hoặc nhập mã mời Giáo viên.",
       };
     }
     return {

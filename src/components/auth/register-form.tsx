@@ -93,7 +93,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
     if (data.session) {
       toast.success("Tạo tài khoản thành công!");
-      window.location.assign(safeRedirect ?? "/onboarding");
+      window.location.assign(safeRedirect ?? "/learn");
       return;
     }
 
@@ -166,7 +166,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
           Tạo tài khoản
         </CardTitle>
         <CardDescription className="text-slate-500">
-          Một tài khoản dùng chung cho cả Giáo viên và Học sinh
+          Tài khoản học sinh mặc định — có thể đăng ký làm Giáo viên bất kỳ lúc nào
         </CardDescription>
       </CardHeader>
 

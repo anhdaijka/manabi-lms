@@ -9,7 +9,7 @@ import {
 } from "@/lib/constants/site";
 import { sanitizeRedirectPath } from "@/lib/utils/redirect";
 
-const PROTECTED_PREFIXES = ["/studio", "/learn", "/onboarding"];
+const PROTECTED_PREFIXES = ["/studio", "/learn", "/onboarding", "/admin"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export async function updateSession(request: NextRequest) {
@@ -121,7 +121,7 @@ export async function updateSession(request: NextRequest) {
       const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
 
       if (!hasWorkspace && !hasEnrollment) {
-        fallbackTarget = "/onboarding";
+        fallbackTarget = "/learn";
       } else if (hasWorkspace && !hasEnrollment) {
         fallbackTarget = "/studio";
       } else if (!hasWorkspace && hasEnrollment) {

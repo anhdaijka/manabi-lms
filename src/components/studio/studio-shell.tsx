@@ -11,8 +11,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Plus,
   Settings,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { signOutAction } from "@/lib/actions/auth";
@@ -30,6 +30,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -52,6 +53,7 @@ interface StudioShellProps {
   };
   workspaces: StudioWorkspaceItem[];
   activeWorkspace: StudioWorkspaceItem;
+  isPlatformAdmin: boolean;
 }
 
 const NAV_ITEMS = [
@@ -76,6 +78,7 @@ export function StudioShell({
   user,
   workspaces,
   activeWorkspace,
+  isPlatformAdmin,
 }: StudioShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -115,27 +118,33 @@ export function StudioShell({
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-60">
-              <DropdownMenuLabel className="text-xs text-slate-500">
-                Không gian làm việc của bạn
-              </DropdownMenuLabel>
-              {workspaces.map((ws) => (
-                <DropdownMenuItem key={ws.id} className="justify-between">
-                  <span className="truncate font-medium">{ws.name}</span>
-                  {ws.id === activeWorkspace.id && (
-                    <span className="text-xs text-indigo-600">Đang mở</span>
-                  )}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  onNavigate?.();
-                  router.push("/onboarding");
-                }}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Tạo Workspace mới
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="text-xs text-slate-500">
+                  Không gian làm việc của bạn
+                </DropdownMenuLabel>
+                {workspaces.map((ws) => (
+                  <DropdownMenuItem key={ws.id} className="justify-between">
+                    <span className="truncate font-medium">{ws.name}</span>
+                    {ws.id === activeWorkspace.id && (
+                      <span className="text-xs text-indigo-600">Đang mở</span>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+              {isPlatformAdmin && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      onNavigate?.();
+                      router.push("/admin");
+                    }}
+                  >
+                    <ShieldCheck className="mr-2 h-4 w-4 text-slate-700" />
+                    Quản trị hệ thống
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

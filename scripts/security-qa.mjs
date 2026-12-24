@@ -291,8 +291,33 @@ async function main() {
     `status=${rpcSessions.status}`
   );
 
-  // 11. Workspace Creation Regression: INSERT ... RETURNING id succeeds before AFTER INSERT trigger
+  // 11. Workspace Creation Policy (Migration 010): direct INSERT restricted to platform admins
   const teacherUserId = teacherAuth.data.user?.id;
+  const studentDirectWs = await restPost(
+    "workspaces?select=id",
+    studentToken,
+    {
+      owner_id: studentAuth.data.user?.id,
+      name: "Student Unauthorized Workspace",
+      slug: `qa-student-ws-${Date.now()}`,
+      default_subject: "japanese",
+    },
+    { Prefer: "return=representation" }
+  );
+  check(
+    "Migration 010: student direct INSERT into workspaces is blocked",
+    studentDirectWs.status === 401 || studentDirectWs.status === 403,
+    `status=${studentDirectWs.status}`
+  );
+
+  const teacherAdminCheck = await restPost(
+    "rpc/is_platform_admin",
+    teacherToken,
+    {}
+  );
+  const teacherIsPlatformAdmin =
+    teacherAdminCheck.status === 200 && teacherAdminCheck.data === true;
+
   const tempSlug = `qa-temp-ws-${Date.now()}`;
   const createWs = await restPost(
     "workspaces?select=id",
@@ -305,36 +330,44 @@ async function main() {
     },
     { Prefer: "return=representation" }
   );
-  const tempWsId =
-    Array.isArray(createWs.data) && createWs.data[0]?.id
-      ? createWs.data[0].id
-      : null;
-  check(
-    "Workspace INSERT ... RETURNING id succeeds under RLS",
-    createWs.status === 201 && Boolean(tempWsId),
-    `status=${createWs.status} body=${JSON.stringify(createWs.data).slice(0, 120)}`
-  );
-
-  if (tempWsId) {
-    const tempMember = await restGet(
-      `workspace_members?select=role&workspace_id=eq.${tempWsId}`,
-      teacherToken
-    );
+  if (teacherIsPlatformAdmin) {
+    const tempWsId =
+      Array.isArray(createWs.data) && createWs.data[0]?.id
+        ? createWs.data[0].id
+        : null;
     check(
-      "on_workspace_created trigger adds owner membership",
-      Array.isArray(tempMember.data) && tempMember.data[0]?.role === "owner",
-      `body=${JSON.stringify(tempMember.data).slice(0, 120)}`
+      "Platform admin Workspace INSERT ... RETURNING id succeeds under RLS",
+      createWs.status === 201 && Boolean(tempWsId),
+      `status=${createWs.status} body=${JSON.stringify(createWs.data).slice(0, 120)}`
     );
 
-    const delWs = await restDelete(`workspaces?id=eq.${tempWsId}`, teacherToken);
-    check(
-      "Cleanup temporary QA workspace succeeds",
-      delWs.status === 200 || delWs.status === 204,
-      `status=${delWs.status}`
-    );
+    if (tempWsId) {
+      const tempMember = await restGet(
+        `workspace_members?select=role&workspace_id=eq.${tempWsId}`,
+        teacherToken
+      );
+      check(
+        "on_workspace_created trigger adds owner membership",
+        Array.isArray(tempMember.data) && tempMember.data[0]?.role === "owner",
+        `body=${JSON.stringify(tempMember.data).slice(0, 120)}`
+      );
+
+      const delWs = await restDelete(`workspaces?id=eq.${tempWsId}`, teacherToken);
+      check(
+        "Cleanup temporary QA workspace succeeds",
+        delWs.status === 200 || delWs.status === 204,
+        `status=${delWs.status}`
+      );
+    } else {
+      check("on_workspace_created trigger adds owner membership", false, "skipped because insert failed");
+      check("Cleanup temporary QA workspace succeeds", false, "skipped because insert failed");
+    }
   } else {
-    check("on_workspace_created trigger adds owner membership", false, "skipped because insert failed");
-    check("Cleanup temporary QA workspace succeeds", false, "skipped because insert failed");
+    check(
+      "Migration 010: non-admin teacher direct INSERT into workspaces is blocked",
+      createWs.status === 401 || createWs.status === 403,
+      `status=${createWs.status} body=${JSON.stringify(createWs.data).slice(0, 120)}`
+    );
   }
 
   // 12. Migration 008 Hardening: anon table/RPC lockdown & column protection
@@ -578,6 +611,85 @@ async function main() {
       "no non-archived teacher course found"
     );
   }
+
+  // 14. Migration 010: Teacher Approval & Invite Code Hardening
+  const spoofAdmin = await restPatch(
+    `profiles?id=eq.${studentUserId}`,
+    studentToken,
+    { is_platform_admin: true }
+  );
+  check(
+    "Migration 010: student cannot spoof profiles.is_platform_admin",
+    spoofAdmin.status === 401 || spoofAdmin.status === 403,
+    `status=${spoofAdmin.status}`
+  );
+
+  const studentInviteCodes = await restGet(
+    "teacher_invite_codes?select=id,code",
+    studentToken
+  );
+  check(
+    "Migration 010: student cannot read teacher_invite_codes",
+    studentInviteCodes.status === 401 ||
+      studentInviteCodes.status === 403 ||
+      (Array.isArray(studentInviteCodes.data) &&
+        studentInviteCodes.data.length === 0),
+    `status=${studentInviteCodes.status} body=${JSON.stringify(studentInviteCodes.data).slice(0, 120)}`
+  );
+
+  const studentApproveRpc = await restPost(
+    "rpc/approve_teacher_request",
+    studentToken,
+    { p_request_id: "00000000-0000-4000-8000-000000000000" }
+  );
+  check(
+    "Migration 010: student cannot execute approve_teacher_request",
+    studentApproveRpc.status >= 400,
+    `status=${studentApproveRpc.status}`
+  );
+
+  const studentRejectRpc = await restPost(
+    "rpc/reject_teacher_request",
+    studentToken,
+    { p_request_id: "00000000-0000-4000-8000-000000000000" }
+  );
+  check(
+    "Migration 010: student cannot execute reject_teacher_request",
+    studentRejectRpc.status >= 400,
+    `status=${studentRejectRpc.status}`
+  );
+
+  const anonRedeemRpc = await restPost(
+    "rpc/redeem_teacher_invite_code",
+    API_KEY,
+    {
+      p_code: "GV-INVALID",
+      p_workspace_name: "Anon Test",
+      p_workspace_slug: "anon-test",
+    }
+  );
+  check(
+    "Migration 010: anon cannot execute redeem_teacher_invite_code",
+    anonRedeemRpc.status === 401 ||
+      anonRedeemRpc.status === 403 ||
+      anonRedeemRpc.status === 404,
+    `status=${anonRedeemRpc.status}`
+  );
+
+  const invalidRedeemRpc = await restPost(
+    "rpc/redeem_teacher_invite_code",
+    studentToken,
+    {
+      p_code: "GV-NOTEXIST99",
+      p_workspace_name: "QA Invalid Code",
+      p_workspace_slug: `qa-invalid-${Date.now()}`,
+    }
+  );
+  check(
+    "Migration 010: student redeeming invalid invite code is rejected",
+    invalidRedeemRpc.status >= 400,
+    `status=${invalidRedeemRpc.status}`
+  );
 
   console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);

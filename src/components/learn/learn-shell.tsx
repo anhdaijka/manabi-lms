@@ -9,8 +9,8 @@ import {
   BookOpen,
   GraduationCap,
   LogOut,
-  Plus,
   Presentation,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { signOutAction } from "@/lib/actions/auth";
@@ -28,6 +28,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -42,6 +43,8 @@ interface LearnShellProps {
     avatarUrl: string | null;
   };
   hasWorkspace: boolean;
+  isPlatformAdmin: boolean;
+  hasPendingTeacherRequest: boolean;
 }
 
 const DESKTOP_NAV = [
@@ -63,7 +66,13 @@ function getInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
+export function LearnShell({
+  children,
+  user,
+  hasWorkspace,
+  isPlatformAdmin,
+  hasPendingTeacherRequest,
+}: LearnShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -121,29 +130,18 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {hasWorkspace ? (
+            {hasWorkspace && (
               <Link
                 href="/studio"
                 prefetch={true}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
-                  "hidden sm:inline-flex min-h-10 border-indigo-200 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+                  "hidden sm:inline-flex min-h-10 border-indigo-200 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 whitespace-nowrap shrink-0"
                 )}
               >
                 <Presentation className="mr-1.5 h-4 w-4" />
                 Teacher Studio
                 <ArrowLeftRight className="ml-1.5 h-3.5 w-3.5 opacity-70" />
-              </Link>
-            ) : (
-              <Link
-                href="/onboarding"
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "hidden sm:inline-flex min-h-10 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50"
-                )}
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                Mở lớp giảng dạy
               </Link>
             )}
 
@@ -169,15 +167,17 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
                   {user.fullName || "Học viên"}
                 </span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>
-                  <p className="truncate font-semibold text-slate-900">
-                    {user.fullName || "Học viên"}
-                  </p>
-                  <p className="truncate text-xs font-normal text-slate-500">
-                    {user.email}
-                  </p>
-                </DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    <p className="truncate font-semibold text-slate-900">
+                      {user.fullName || "Học viên"}
+                    </p>
+                    <p className="truncate text-xs font-normal text-slate-500">
+                      {user.email}
+                    </p>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 {hasWorkspace ? (
                   <DropdownMenuItem onClick={() => router.push("/studio")}>
@@ -185,9 +185,25 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
                     Chuyển sang Teacher Studio
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem onClick={() => router.push("/onboarding")}>
-                    <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
-                    Tạo Workspace Giáo viên
+                  <DropdownMenuItem
+                    onClick={() => router.push("/learn/become-teacher")}
+                    className="justify-between"
+                  >
+                    <span className="inline-flex items-center">
+                      <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
+                      Đăng ký làm Giáo viên
+                    </span>
+                    {hasPendingTeacherRequest && (
+                      <span className="text-[11px] font-medium text-amber-600">
+                        Chờ duyệt
+                      </span>
+                    )}
+                  </DropdownMenuItem>
+                )}
+                {isPlatformAdmin && (
+                  <DropdownMenuItem onClick={() => router.push("/admin")}>
+                    <ShieldCheck className="mr-2 h-4 w-4 text-slate-700" />
+                    Quản trị hệ thống
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -299,15 +315,36 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
                   </Link>
                 ) : (
                   <Link
-                    href="/onboarding"
+                    href="/learn/become-teacher"
+                    onClick={() => setProfileOpen(false)}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      "w-full justify-between min-h-11"
+                    )}
+                  >
+                    <span className="inline-flex items-center">
+                      <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
+                      Đăng ký làm Giáo viên
+                    </span>
+                    {hasPendingTeacherRequest && (
+                      <span className="text-xs font-medium text-amber-600">
+                        Chờ duyệt
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                {isPlatformAdmin && (
+                  <Link
+                    href="/admin"
                     onClick={() => setProfileOpen(false)}
                     className={cn(
                       buttonVariants({ variant: "outline" }),
                       "w-full justify-start min-h-11"
                     )}
                   >
-                    <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
-                    Tạo Workspace Giáo viên
+                    <ShieldCheck className="mr-2 h-4 w-4 text-slate-700" />
+                    Quản trị hệ thống
                   </Link>
                 )}
 

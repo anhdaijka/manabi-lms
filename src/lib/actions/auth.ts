@@ -14,8 +14,8 @@ export async function signOutAction() {
 
 /**
  * Xác định đích đến sau khi đăng nhập dựa trên vai trò thực tế của người dùng:
- * - Chưa có Workspace & chưa tham gia lớp học nào -> /onboarding
- * - Có cả hai -> ưu tiên profiles.default_portal
+ * - Mặc định mọi tài khoản mới là Học sinh -> /learn
+ * - Có cả Workspace & Enrollment -> ưu tiên profiles.default_portal
  * - Chỉ có Workspace -> /studio
  * - Chỉ có Enrollment -> /learn
  */
@@ -49,7 +49,7 @@ export async function getPostAuthDestination(): Promise<string> {
   const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
 
   if (!hasWorkspace && !hasEnrollment) {
-    return "/onboarding";
+    return "/learn";
   }
 
   if (hasWorkspace && !hasEnrollment) {

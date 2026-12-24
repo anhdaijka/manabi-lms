@@ -20,17 +20,18 @@ type StudioShellData =
       };
       workspaces: StudioWorkspaceItem[];
       activeWorkspace: StudioWorkspaceItem;
+      isPlatformAdmin: boolean;
     };
 
 async function getStudioShellData(): Promise<StudioShellData> {
   "use cache: private";
-  cacheLife({ stale: 300 });
+  cacheLife({ stale: 60 });
 
   const supabase = await createCacheClient();
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const [profileRes, membershipsRes] = await Promise.all([
+  const [profileRes, membershipsRes, adminRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, avatar_url, email")
@@ -40,6 +41,7 @@ async function getStudioShellData(): Promise<StudioShellData> {
       .from("workspace_members")
       .select("role, workspaces ( id, name, slug )")
       .eq("user_id", user.id),
+    supabase.rpc("is_platform_admin"),
   ]);
 
   const workspaces: StudioWorkspaceItem[] = (membershipsRes.data ?? [])
@@ -66,6 +68,7 @@ async function getStudioShellData(): Promise<StudioShellData> {
     },
     workspaces,
     activeWorkspace: workspaces[0],
+    isPlatformAdmin: !adminRes.error && Boolean(adminRes.data),
   };
 }
 
@@ -79,7 +82,7 @@ async function StudioShellLoader({
     redirect("/login?redirect=%2Fstudio");
   }
   if (data.status === "no_workspace") {
-    redirect("/onboarding");
+    redirect("/learn/become-teacher");
   }
 
   return (
@@ -87,6 +90,7 @@ async function StudioShellLoader({
       user={data.user}
       workspaces={data.workspaces}
       activeWorkspace={data.activeWorkspace}
+      isPlatformAdmin={data.isPlatformAdmin}
     >
       {children}
     </StudioShell>

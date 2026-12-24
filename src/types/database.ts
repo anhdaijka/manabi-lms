@@ -830,6 +830,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          is_platform_admin: boolean
           last_study_date: string | null
           longest_streak: number
           updated_at: string
@@ -843,6 +844,7 @@ export type Database = {
           email: string
           full_name?: string
           id: string
+          is_platform_admin?: boolean
           last_study_date?: string | null
           longest_streak?: number
           updated_at?: string
@@ -855,6 +857,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          is_platform_admin?: boolean
           last_study_date?: string | null
           longest_streak?: number
           updated_at?: string
@@ -1187,6 +1190,125 @@ export type Database = {
           },
         ]
       }
+      teacher_invite_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number
+          note: string | null
+          updated_at: string
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          note?: string | null
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          note?: string | null
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_invite_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_requests: {
+        Row: {
+          admin_note: string | null
+          bio: string | null
+          created_at: string
+          created_workspace_id: string | null
+          default_subject: Database["public"]["Enums"]["subject_type"]
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          workspace_name: string
+          workspace_slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          bio?: string | null
+          created_at?: string
+          created_workspace_id?: string | null
+          default_subject?: Database["public"]["Enums"]["subject_type"]
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          workspace_name: string
+          workspace_slug: string
+        }
+        Update: {
+          admin_note?: string | null
+          bio?: string | null
+          created_at?: string
+          created_workspace_id?: string | null
+          default_subject?: Database["public"]["Enums"]["subject_type"]
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workspace_name?: string
+          workspace_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_requests_created_workspace_id_fkey"
+            columns: ["created_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tuition_invoices: {
         Row: {
           amount_vnd: number
@@ -1342,6 +1464,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_teacher_request: {
+        Args: { p_admin_note?: string | null; p_request_id: string }
+        Returns: {
+          workspace_id: string
+          workspace_slug: string
+        }[]
+      }
       are_assignment_answers_unlocked: {
         Args: { p_assignment_id: string; p_classroom_id: string }
         Returns: boolean
@@ -1472,6 +1601,7 @@ export type Database = {
         Returns: boolean
       }
       is_enrolled_in_course: { Args: { p_course_id: string }; Returns: boolean }
+      is_platform_admin: { Args: Record<string, never>; Returns: boolean }
       is_workspace_member: {
         Args: { p_workspace_id: string }
         Returns: boolean
@@ -1498,6 +1628,23 @@ export type Database = {
         Args: { p_case_sensitive?: boolean; p_text: string }
         Returns: string
       }
+      redeem_teacher_invite_code: {
+        Args: {
+          p_bio?: string | null
+          p_code: string
+          p_default_subject?: Database["public"]["Enums"]["subject_type"]
+          p_workspace_name: string
+          p_workspace_slug: string
+        }
+        Returns: {
+          workspace_id: string
+          workspace_slug: string
+        }[]
+      }
+      reject_teacher_request: {
+        Args: { p_admin_note?: string | null; p_request_id: string }
+        Returns: boolean
+      }
       review_mistake_question: {
         Args: { p_mistake_id: string; p_student_answer: Json }
         Returns: {
@@ -1508,6 +1655,10 @@ export type Database = {
           is_correct: boolean
           is_mastered: boolean
         }[]
+      }
+      user_has_any_workspace: {
+        Args: { p_user_id?: string }
+        Returns: boolean
       }
     }
     Enums: {

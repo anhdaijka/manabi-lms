@@ -15,17 +15,19 @@ type LearnShellData =
         avatarUrl: string | null;
       };
       hasWorkspace: boolean;
+      isPlatformAdmin: boolean;
+      hasPendingTeacherRequest: boolean;
     };
 
 async function getLearnShellData(): Promise<LearnShellData> {
   "use cache: private";
-  cacheLife({ stale: 300 });
+  cacheLife({ stale: 60 });
 
   const supabase = await createCacheClient();
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const [profileRes, membershipRes] = await Promise.all([
+  const [profileRes, membershipRes, adminRes, pendingReqRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, avatar_url, email")
@@ -35,6 +37,12 @@ async function getLearnShellData(): Promise<LearnShellData> {
       .from("workspace_members")
       .select("workspace_id", { count: "exact", head: true })
       .eq("user_id", user.id),
+    supabase.rpc("is_platform_admin"),
+    supabase
+      .from("teacher_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "pending"),
   ]);
 
   return {
@@ -45,6 +53,9 @@ async function getLearnShellData(): Promise<LearnShellData> {
       avatarUrl: profileRes.data?.avatar_url ?? null,
     },
     hasWorkspace: (membershipRes.count ?? 0) > 0,
+    isPlatformAdmin: !adminRes.error && Boolean(adminRes.data),
+    hasPendingTeacherRequest:
+      !pendingReqRes.error && (pendingReqRes.count ?? 0) > 0,
   };
 }
 
@@ -55,7 +66,12 @@ async function LearnShellLoader({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <LearnShell user={data.user} hasWorkspace={data.hasWorkspace}>
+    <LearnShell
+      user={data.user}
+      hasWorkspace={data.hasWorkspace}
+      isPlatformAdmin={data.isPlatformAdmin}
+      hasPendingTeacherRequest={data.hasPendingTeacherRequest}
+    >
       {children}
     </LearnShell>
   );

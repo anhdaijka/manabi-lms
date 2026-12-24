@@ -95,7 +95,7 @@ async function StudioCoursesLoader() {
     redirect("/login?redirect=%2Fstudio%2Fcourses");
   }
   if (data.status === "no_workspace") {
-    redirect("/onboarding");
+    redirect("/learn/become-teacher");
   }
 
   return (

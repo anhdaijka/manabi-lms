@@ -21,26 +21,55 @@ async function HomeHeaderActions() {
   } = await supabase.auth.getUser();
 
   if (user) {
+    const [membershipRes, adminRes] = await Promise.all([
+      supabase
+        .from("workspace_members")
+        .select("workspace_id", { count: "exact", head: true })
+        .eq("user_id", user.id),
+      supabase.rpc("is_platform_admin"),
+    ]);
+
+    const hasWorkspace = (membershipRes.count ?? 0) > 0;
+    const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+
     return (
       <>
         <Link
           href="/learn"
           className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "min-h-10"
+            buttonVariants({
+              variant: hasWorkspace ? "outline" : "default",
+              size: "sm",
+            }),
+            hasWorkspace
+              ? "min-h-10"
+              : "min-h-10 bg-emerald-600 text-white hover:bg-emerald-700"
           )}
         >
-          Học sinh
+          {hasWorkspace ? "Học sinh" : "Vào lớp học"}
         </Link>
-        <Link
-          href="/studio"
-          className={cn(
-            buttonVariants({ size: "sm" }),
-            "min-h-10 bg-indigo-600 text-white hover:bg-indigo-700"
-          )}
-        >
-          Teacher Studio
-        </Link>
+        {hasWorkspace && (
+          <Link
+            href="/studio"
+            className={cn(
+              buttonVariants({ size: "sm" }),
+              "min-h-10 bg-indigo-600 text-white hover:bg-indigo-700"
+            )}
+          >
+            Teacher Studio
+          </Link>
+        )}
+        {isPlatformAdmin && (
+          <Link
+            href="/admin"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "min-h-10 border-slate-300 text-slate-700"
+            )}
+          >
+            Quản trị
+          </Link>
+        )}
       </>
     );
   }
@@ -141,22 +170,21 @@ export default function HomePage() {
               href="/register"
               className={cn(
                 buttonVariants({ size: "lg" }),
-                "w-full sm:w-auto min-h-12 px-6 bg-indigo-600 text-white hover:bg-indigo-700 text-base"
+                "w-full sm:w-auto min-h-12 px-6 bg-emerald-600 text-white hover:bg-emerald-700 text-base"
               )}
             >
-              <Presentation className="mr-2 h-5 w-5" />
-              Tạo Workspace Giáo viên
+              <GraduationCap className="mr-2 h-5 w-5" />
+              Bắt đầu học miễn phí
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
             <Link
               href="/login"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "w-full sm:w-auto min-h-12 px-6 border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-base"
+                "w-full sm:w-auto min-h-12 px-6 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-base"
               )}
             >
-              <GraduationCap className="mr-2 h-5 w-5" />
-              Đăng nhập học sinh
+              Đăng nhập
             </Link>
           </div>
 
@@ -234,7 +262,10 @@ export default function HomePage() {
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
                       1
                     </span>
-                    <span>Tạo Workspace miễn phí &amp; chọn môn học giảng dạy.</span>
+                    <span>
+                      Đăng ký tài khoản, sau đó gửi yêu cầu làm Giáo viên hoặc
+                      nhập Mã mời giáo viên.
+                    </span>
                   </li>
                   <li className="flex gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">

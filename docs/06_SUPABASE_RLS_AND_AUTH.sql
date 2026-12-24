@@ -846,4 +846,11 @@ CREATE POLICY "storage_feedback_student_read" ON storage.objects
 --   2. Added atomic SECURITY DEFINER RPC `join_classroom_by_invite_code(text)`
 --      (authenticated only) supporting profile backfill, both approval modes,
 --      and archived student re-application.
+--
+-- Migration 010 Addendum (`docs/migrations/010_teacher_approval_and_invite_codes.sql`):
+--   1. Added `profiles.is_platform_admin` (default FALSE; locked from authenticated UPDATE).
+--   2. Restricted direct `workspaces` INSERT to platform admins only.
+--   3. Added `teacher_requests` & `teacher_invite_codes` with strict RLS and atomic
+--      SECURITY DEFINER RPCs (`approve_teacher_request`, `reject_teacher_request`,
+--      `redeem_teacher_invite_code`) auto-provisioning 1 workspace per approved teacher.
 -- ============================================================================

@@ -85,7 +85,7 @@ async function StudioClassroomsLoader() {
     redirect("/login?redirect=%2Fstudio%2Fclassrooms");
   }
   if (data.status === "no_workspace") {
-    redirect("/onboarding");
+    redirect("/learn/become-teacher");
   }
 
   return (

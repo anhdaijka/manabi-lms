@@ -76,7 +76,7 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
       const hasWorkspace = (membershipRes.count ?? 0) > 0;
       const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
 
-      if (!hasWorkspace && !hasEnrollment) return "/onboarding";
+      if (!hasWorkspace && !hasEnrollment) return "/learn";
       if (hasWorkspace && !hasEnrollment) return "/studio";
       if (!hasWorkspace && hasEnrollment) return "/learn";
       return profileRes.data?.default_portal === "studio" ? "/studio" : "/learn";
