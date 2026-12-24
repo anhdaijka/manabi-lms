@@ -181,16 +181,18 @@ CREATE POLICY "profiles_update_self" ON public.profiles
 -- WORKSPACES: Thành viên xem; user đã đăng nhập được tạo workspace; chỉ owner sửa/xóa
 CREATE POLICY "workspaces_select_member_or_student" ON public.workspaces
   FOR SELECT USING (
-    public.is_workspace_member(id)
+    owner_id = (SELECT auth.uid())
+    OR public.is_workspace_member(id)
     OR EXISTS (
       SELECT 1 FROM public.classrooms c
       JOIN public.enrollments e ON e.classroom_id = c.id
-      WHERE c.workspace_id = public.workspaces.id AND e.student_id = auth.uid()
+      WHERE c.workspace_id = public.workspaces.id
+        AND e.student_id = (SELECT auth.uid())
     )
   );
 
 CREATE POLICY "workspaces_insert_auth" ON public.workspaces
-  FOR INSERT WITH CHECK (owner_id = auth.uid());
+  FOR INSERT WITH CHECK (owner_id = (SELECT auth.uid()));
 
 CREATE POLICY "workspaces_update_owner" ON public.workspaces
   FOR UPDATE USING (public.is_workspace_owner(id))
@@ -680,3 +682,24 @@ CREATE POLICY "storage_feedback_student_read" ON storage.objects
     bucket_id = 'teacher-feedback-audio'
     AND public.is_active_student((storage.foldername(name))[1]::uuid)
   );
+
+
+-- ============================================================================
+-- 8. SECURITY HARDENING ADDENDUM (SYNCED WITH MIGRATION 008)
+-- ============================================================================
+-- Summary of live hardening enforced on project hsoxbtixwhzflamuccni:
+--   1. Revoked EXECUTE on all public functions from PUBLIC, anon, authenticated.
+--      Re-granted anon ONLY on lookup_classroom_by_invite_code(text).
+--      Re-granted authenticated ONLY on required app RPCs, RLS helpers, and handle_updated_at().
+--      Set ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon.
+--   2. Revoked all table privileges from anon; restricted authenticated UPDATE on
+--      public.profiles strictly to (full_name, avatar_url, default_portal, updated_at).
+--   3. Updated clone_course() to require workspace_members.role = 'owner'.
+--   4. Scoped all public & storage.objects RLS policies TO authenticated with
+--      (SELECT auth.uid()) initplan caching and split overlapping FOR ALL policies
+--      into explicit INSERT / UPDATE / DELETE policies.
+--   5. Fixed enrollments_insert_student to require classrooms.is_active = TRUE for
+--      both pending and active self-enrollments.
+--   6. Added classroom/module ownership checks on student_bookmarks & flashcard_progress.
+--   7. Added UUID regex guards before ::uuid casts on storage.foldername(name).
+-- ============================================================================

@@ -3,8 +3,12 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 
-export async function createClient() {
-  await io();
+export interface VerifiedClaimsUser {
+  id: string;
+  email: string;
+}
+
+async function buildServerClient() {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
@@ -33,4 +37,27 @@ export async function createClient() {
       },
     },
   });
+}
+
+export async function createClient() {
+  await io();
+  return buildServerClient();
+}
+
+export async function createCacheClient() {
+  return buildServerClient();
+}
+
+export async function getClaimsUser(
+  supabase: Awaited<ReturnType<typeof buildServerClient>>
+): Promise<VerifiedClaimsUser | null> {
+  const { data, error } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
+  if (error || typeof sub !== "string" || sub.length === 0) {
+    return null;
+  }
+  return {
+    id: sub,
+    email: typeof data.claims.email === "string" ? data.claims.email : "",
+  };
 }

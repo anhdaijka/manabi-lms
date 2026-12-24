@@ -1,12 +1,40 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import {
+  getServerAppOrigin,
+  isLocalHost,
+  PRODUCTION_APP_HOST,
+  PRODUCTION_APP_URL,
+} from "@/lib/constants/site";
 import { sanitizeRedirectPath } from "@/lib/utils/redirect";
 
 const PROTECTED_PREFIXES = ["/studio", "/learn", "/onboarding"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export async function updateSession(request: NextRequest) {
+  const { hostname, pathname, search, searchParams } = request.nextUrl;
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    !isLocalHost(hostname) &&
+    hostname !== PRODUCTION_APP_HOST
+  ) {
+    const destPath =
+      pathname === "/" && searchParams.has("code") ? "/auth/callback" : pathname;
+    return NextResponse.redirect(
+      new URL(`${destPath}${search}`, PRODUCTION_APP_URL),
+      307
+    );
+  }
+
+  if (pathname === "/" && searchParams.has("code")) {
+    return NextResponse.redirect(
+      new URL(`/auth/callback${search}`, request.url),
+      307
+    );
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -44,12 +72,10 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Luôn dùng getUser() để xác thực lại JWT với Supabase Auth server (không tin getSession() trên server).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { pathname, search } = request.nextUrl;
+  // Dùng getClaims() để xác thực JWT nhanh bằng JWKS cache cục bộ (giảm gọi /auth/v1/user lặp lại).
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
 
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -58,7 +84,7 @@ export async function updateSession(request: NextRequest) {
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
 
-  if (!user && isProtected) {
+  if (!userId && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
@@ -71,7 +97,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const isServerAction = request.headers.has("next-action");
-  if (user && isAuthPage && request.method === "GET" && !isServerAction) {
+  if (userId && isAuthPage && request.method === "GET" && !isServerAction) {
     let fallbackTarget = "/learn";
     const rawRedirect = request.nextUrl.searchParams.get("redirect");
     if (!rawRedirect) {
@@ -79,16 +105,16 @@ export async function updateSession(request: NextRequest) {
         supabase
           .from("profiles")
           .select("default_portal")
-          .eq("id", user.id)
+          .eq("id", userId)
           .maybeSingle(),
         supabase
           .from("workspace_members")
           .select("workspace_id", { count: "exact", head: true })
-          .eq("user_id", user.id),
+          .eq("user_id", userId),
         supabase
           .from("enrollments")
           .select("id", { count: "exact", head: true })
-          .eq("student_id", user.id),
+          .eq("student_id", userId),
       ]);
 
       const hasWorkspace = (membershipRes.count ?? 0) > 0;
@@ -107,7 +133,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     const safeTarget = sanitizeRedirectPath(rawRedirect, fallbackTarget);
-    const targetUrl = new URL(safeTarget, request.url);
+    const targetUrl = new URL(safeTarget, getServerAppOrigin(request.url));
     const redirectResponse = NextResponse.redirect(targetUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);

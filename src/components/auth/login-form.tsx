@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Loader2, Mail, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getClientAppOrigin } from "@/lib/constants/site";
 import { sanitizeRedirectPath } from "@/lib/utils/redirect";
 import { getPostAuthDestination } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -115,7 +116,7 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
     setIsGoogleLoading(true);
     try {
       const supabase = createClient();
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      const callbackUrl = new URL("/auth/callback", getClientAppOrigin());
       if (safeRedirect) {
         callbackUrl.searchParams.set("redirect", safeRedirect);
       }

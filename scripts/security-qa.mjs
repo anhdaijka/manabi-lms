@@ -66,9 +66,40 @@ async function restGet(pathname, token) {
   return { status: res.status, data };
 }
 
-async function restPost(pathname, token, body) {
+async function restPost(pathname, token, body, extraHeaders = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`, {
     method: "POST",
+    headers: {
+      apikey: API_KEY,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...extraHeaders,
+    },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  return { status: res.status, data };
+}
+
+async function restDelete(pathname, token) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`, {
+    method: "DELETE",
+    headers: {
+      apikey: API_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return { status: res.status };
+}
+
+async function restPatch(pathname, token, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`, {
+    method: "PATCH",
     headers: {
       apikey: API_KEY,
       Authorization: `Bearer ${token}`,
@@ -258,6 +289,109 @@ async function main() {
         (s) => !("attendance_json" in s) && "my_attendance" in s
       ),
     `status=${rpcSessions.status}`
+  );
+
+  // 11. Workspace Creation Regression: INSERT ... RETURNING id succeeds before AFTER INSERT trigger
+  const teacherUserId = teacherAuth.data.user?.id;
+  const tempSlug = `qa-temp-ws-${Date.now()}`;
+  const createWs = await restPost(
+    "workspaces?select=id",
+    teacherToken,
+    {
+      owner_id: teacherUserId,
+      name: "QA Temp Workspace",
+      slug: tempSlug,
+      default_subject: "japanese",
+    },
+    { Prefer: "return=representation" }
+  );
+  const tempWsId =
+    Array.isArray(createWs.data) && createWs.data[0]?.id
+      ? createWs.data[0].id
+      : null;
+  check(
+    "Workspace INSERT ... RETURNING id succeeds under RLS",
+    createWs.status === 201 && Boolean(tempWsId),
+    `status=${createWs.status} body=${JSON.stringify(createWs.data).slice(0, 120)}`
+  );
+
+  if (tempWsId) {
+    const tempMember = await restGet(
+      `workspace_members?select=role&workspace_id=eq.${tempWsId}`,
+      teacherToken
+    );
+    check(
+      "on_workspace_created trigger adds owner membership",
+      Array.isArray(tempMember.data) && tempMember.data[0]?.role === "owner",
+      `body=${JSON.stringify(tempMember.data).slice(0, 120)}`
+    );
+
+    const delWs = await restDelete(`workspaces?id=eq.${tempWsId}`, teacherToken);
+    check(
+      "Cleanup temporary QA workspace succeeds",
+      delWs.status === 200 || delWs.status === 204,
+      `status=${delWs.status}`
+    );
+  } else {
+    check("on_workspace_created trigger adds owner membership", false, "skipped because insert failed");
+    check("Cleanup temporary QA workspace succeeds", false, "skipped because insert failed");
+  }
+
+  // 12. Migration 008 Hardening: anon table/RPC lockdown & column protection
+  const anonCourses = await restGet("courses?select=id", API_KEY);
+  check(
+    "Hardening 008: anon direct SELECT on courses is blocked",
+    anonCourses.status === 401 || anonCourses.status === 403,
+    `status=${anonCourses.status}`
+  );
+
+  const anonHelperRpc = await restPost("rpc/is_workspace_member", API_KEY, {
+    p_workspace_id: "33333333-3333-4333-8333-333333333333",
+  });
+  check(
+    "Hardening 008: anon cannot execute is_workspace_member RPC",
+    anonHelperRpc.status === 401 ||
+      anonHelperRpc.status === 403 ||
+      anonHelperRpc.status === 404,
+    `status=${anonHelperRpc.status}`
+  );
+
+  const anonInviteLookup = await restPost(
+    "rpc/lookup_classroom_by_invite_code",
+    API_KEY,
+    { p_invite_code: "LAN-N4K05" }
+  );
+  check(
+    "Hardening 008: anon can still call lookup_classroom_by_invite_code",
+    anonInviteLookup.status === 200 &&
+      Array.isArray(anonInviteLookup.data) &&
+      anonInviteLookup.data.length === 1,
+    `status=${anonInviteLookup.status}`
+  );
+
+  const studentUserId = studentAuth.data.user?.id;
+  const spoofStreak = await restPatch(
+    `profiles?id=eq.${studentUserId}`,
+    studentToken,
+    { current_streak: 9999 }
+  );
+  check(
+    "Hardening 008: student cannot tamper with profiles.current_streak",
+    spoofStreak.status === 401 || spoofStreak.status === 403,
+    `status=${spoofStreak.status}`
+  );
+
+  const studentStreakRpc = await restPost(
+    "rpc/record_study_activity",
+    studentToken,
+    {}
+  );
+  check(
+    "Hardening 008: student can still call record_study_activity RPC",
+    studentStreakRpc.status === 200 &&
+      Array.isArray(studentStreakRpc.data) &&
+      studentStreakRpc.data.length === 1,
+    `status=${studentStreakRpc.status}`
   );
 
   console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);

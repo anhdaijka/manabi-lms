@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Loader2, Mail, Lock, User, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getClientAppOrigin } from "@/lib/constants/site";
 import { sanitizeRedirectPath } from "@/lib/utils/redirect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +66,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
   async function onSubmit(values: RegisterValues) {
     const supabase = createClient();
-    const callbackUrl = new URL("/auth/callback", window.location.origin);
+    const callbackUrl = new URL("/auth/callback", getClientAppOrigin());
     if (safeRedirect) {
       callbackUrl.searchParams.set("redirect", safeRedirect);
     }
@@ -104,7 +105,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
     setIsGoogleLoading(true);
     try {
       const supabase = createClient();
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      const callbackUrl = new URL("/auth/callback", getClientAppOrigin());
       if (safeRedirect) {
         callbackUrl.searchParams.set("redirect", safeRedirect);
       }
