@@ -1,0 +1,362 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowRight,
+  Clock,
+  Flame,
+  GraduationCap,
+  RotateCcw,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { JoinClassInput } from "@/components/learn/join-class-input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+function isWithin48Hours(iso: string | null): boolean {
+  if (!iso) return false;
+  const diff = new Date(iso).getTime() - Date.now();
+  return diff > 0 && diff <= 48 * 60 * 60 * 1000;
+}
+
+function isPassed(iso: string | null | undefined): boolean {
+  if (!iso) return false;
+  return new Date(iso).getTime() <= Date.now();
+}
+
+async function LearnHomeLoader() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login?redirect=%2Flearn");
+
+  const [{ data: enrollments }, { data: profileData }] = await Promise.all([
+    supabase
+      .from("enrollments")
+      .select(
+        "id, classroom_id, status, joined_at, classrooms ( id, name, course_id, courses ( title, level_tag ), workspaces ( name ) )"
+      )
+      .eq("student_id", user.id)
+      .in("status", ["active", "pending"])
+      .order("joined_at", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("current_streak, longest_streak")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+
+  const currentStreak = profileData?.current_streak ?? 0;
+
+  const allEnrollments = enrollments ?? [];
+  const activeRows = allEnrollments.filter((e) => e.status === "active");
+  const pendingRows = allEnrollments.filter((e) => e.status === "pending");
+
+  const activeClassroomIds = activeRows.map((e) => e.classroom_id);
+  const progressByClass = new Map<string, number>();
+  const redoByClass = new Map<string, number>();
+  const dueSoonByClass = new Map<string, number>();
+
+  if (activeClassroomIds.length > 0) {
+    const [rulesRes, progressRes, submissionsRes, deadlinesRes] =
+      await Promise.all([
+        supabase
+          .from("classroom_module_rules")
+          .select("classroom_id, module_id, is_unlocked, unlock_at")
+          .in("classroom_id", activeClassroomIds),
+        supabase
+          .from("lesson_progress")
+          .select("classroom_id, lesson_id, is_completed")
+          .eq("student_id", user.id)
+          .in("classroom_id", activeClassroomIds)
+          .eq("is_completed", true),
+        supabase
+          .from("submissions")
+          .select("classroom_id, assignment_id, status")
+          .eq("student_id", user.id)
+          .in("classroom_id", activeClassroomIds),
+        supabase
+          .from("classroom_assignment_deadlines")
+          .select("classroom_id, assignment_id, due_at")
+          .in("classroom_id", activeClassroomIds),
+      ]);
+
+    const courseIds = [
+      ...new Set(
+        activeRows
+          .map((e) =>
+            e.classrooms && !Array.isArray(e.classrooms)
+              ? e.classrooms.course_id
+              : null
+          )
+          .filter((id): id is string => Boolean(id))
+      ),
+    ];
+
+    const { data: modulesData } = courseIds.length
+      ? await supabase
+          .from("modules")
+          .select("id, course_id, lessons ( id )")
+          .in("course_id", courseIds)
+      : { data: [] };
+
+    for (const row of activeRows) {
+      const cls =
+        row.classrooms && !Array.isArray(row.classrooms)
+          ? row.classrooms
+          : null;
+      if (!cls) continue;
+
+      const unlockedMods = new Set(
+        (rulesRes.data ?? [])
+          .filter(
+            (r) =>
+              r.classroom_id === row.classroom_id &&
+              (r.is_unlocked || isPassed(r.unlock_at))
+          )
+          .map((r) => r.module_id)
+      );
+
+      const totalLessons = (modulesData ?? [])
+        .filter((m) => m.course_id === cls.course_id && unlockedMods.has(m.id))
+        .reduce(
+          (sum, m) => sum + (Array.isArray(m.lessons) ? m.lessons.length : 0),
+          0
+        );
+
+      const doneLessons = (progressRes.data ?? []).filter(
+        (p) => p.classroom_id === row.classroom_id
+      ).length;
+
+      progressByClass.set(
+        row.classroom_id,
+        totalLessons > 0
+          ? Math.min(100, Math.round((doneLessons / totalLessons) * 100))
+          : 0
+      );
+
+      const classSubs = (submissionsRes.data ?? []).filter(
+        (s) => s.classroom_id === row.classroom_id
+      );
+      // Deduplicate to latest status per assignment so resubmitted redo tasks clear immediately
+      const latestStatusByAsg = new Map<string, string>();
+      for (const s of classSubs) {
+        if (!latestStatusByAsg.has(s.assignment_id)) {
+          latestStatusByAsg.set(s.assignment_id, s.status);
+        }
+      }
+      let redoCountForClass = 0;
+      for (const st of latestStatusByAsg.values()) {
+        if (st === "redo_requested") redoCountForClass += 1;
+      }
+      redoByClass.set(row.classroom_id, redoCountForClass);
+
+      const submittedAsgIds = new Set(
+        classSubs
+          .filter((s) => s.status === "submitted" || s.status === "graded")
+          .map((s) => s.assignment_id)
+      );
+      const dueSoon = (deadlinesRes.data ?? []).filter(
+        (d) =>
+          d.classroom_id === row.classroom_id &&
+          !submittedAsgIds.has(d.assignment_id) &&
+          isWithin48Hours(d.due_at)
+      ).length;
+      dueSoonByClass.set(row.classroom_id, dueSoon);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Lớp học của tôi
+          </h1>
+          <p className="text-sm text-slate-500">
+            Theo dõi lộ trình học tập, bài tập cần nộp và tiến độ từng tuần.
+          </p>
+        </div>
+        <Badge className="w-fit bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 text-sm font-semibold">
+          <Flame className="mr-1.5 h-4 w-4 text-amber-500" />
+          Chuỗi học: {currentStreak} ngày liên tiếp
+        </Badge>
+      </div>
+
+      {/* Active Classrooms */}
+      {activeRows.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {activeRows.map((row) => {
+            const cls =
+              row.classrooms && !Array.isArray(row.classrooms)
+                ? row.classrooms
+                : null;
+            if (!cls) return null;
+            const course =
+              cls.courses && !Array.isArray(cls.courses) ? cls.courses : null;
+            const ws =
+              cls.workspaces && !Array.isArray(cls.workspaces)
+                ? cls.workspaces
+                : null;
+            const pct = progressByClass.get(row.classroom_id) ?? 0;
+            const redoCount = redoByClass.get(row.classroom_id) ?? 0;
+            const dueSoon = dueSoonByClass.get(row.classroom_id) ?? 0;
+
+            return (
+              <Card
+                key={row.id}
+                className="bg-white border-slate-200 shadow-xs hover:border-emerald-300 hover:shadow-sm transition-all flex flex-col"
+              >
+                <CardHeader className="space-y-1.5 pb-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {course?.level_tag && (
+                      <Badge
+                        variant="outline"
+                        className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                      >
+                        {course.level_tag}
+                      </Badge>
+                    )}
+                    {redoCount > 0 && (
+                      <Badge className="bg-amber-500 text-white hover:bg-amber-500">
+                        <RotateCcw className="mr-1 h-3 w-3" />
+                        {redoCount} cần làm lại
+                      </Badge>
+                    )}
+                    {dueSoon > 0 && (
+                      <Badge className="bg-rose-500 text-white hover:bg-rose-500">
+                        <AlertCircle className="mr-1 h-3 w-3" />
+                        {dueSoon} sắp hết hạn
+                      </Badge>
+                    )}
+                  </div>
+                  <CardTitle className="text-lg font-semibold text-slate-900">
+                    {cls.name}
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    {course?.title ?? "Khóa học"} • {ws?.name ?? "Giáo viên"}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="pt-0 pb-4 flex-1 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Tiến độ bài đã mở</span>
+                    <span className="font-bold text-emerald-700">{pct}%</span>
+                  </div>
+                  <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </CardContent>
+
+                <CardFooter className="border-t border-slate-100 pt-3">
+                  <Link
+                    href={`/learn/classrooms/${row.classroom_id}`}
+                    className={cn(
+                      buttonVariants(),
+                      "w-full min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+                    )}
+                  >
+                    Vào lộ trình học
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pending Classrooms */}
+      {pendingRows.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+            Lớp đang chờ giáo viên duyệt
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {pendingRows.map((row) => {
+              const cls =
+                row.classrooms && !Array.isArray(row.classrooms)
+                  ? row.classrooms
+                  : null;
+              if (!cls) return null;
+              return (
+                <Card
+                  key={row.id}
+                  className="bg-amber-50/50 border-amber-200 shadow-xs"
+                >
+                  <CardContent className="p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-slate-900">{cls.name}</p>
+                      <p className="text-xs text-slate-600">
+                        Gửi yêu cầu lúc{" "}
+                        {new Date(row.joined_at).toLocaleDateString("vi-VN")}
+                      </p>
+                    </div>
+                    <Badge className="bg-amber-500 text-white hover:bg-amber-500 shrink-0">
+                      <Clock className="mr-1 h-3 w-3" />
+                      Chờ duyệt
+                    </Badge>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Join another class card */}
+      <Card className="border-dashed border-slate-300 bg-white">
+        <CardContent className="flex flex-col items-center justify-center py-8 px-4 text-center space-y-4">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <GraduationCap className="h-6 w-6" />
+          </span>
+          <div className="space-y-1 max-w-md">
+            <p className="text-base font-semibold text-slate-900">
+              {activeRows.length === 0
+                ? "Bạn chưa tham gia lớp học nào"
+                : "Tham gia thêm lớp học mới"}
+            </p>
+            <p className="text-sm text-slate-500">
+              Nhập mã mời do giáo viên gửi qua Zalo để gửi yêu cầu vào lớp.
+            </p>
+          </div>
+          <JoinClassInput />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function LearnHomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <Skeleton className="h-8 w-52" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+          </div>
+        </div>
+      }
+    >
+      <LearnHomeLoader />
+    </Suspense>
+  );
+}

@@ -1,0 +1,18 @@
+{
+  "name": "ManabiLMS",
+  "short_name": "ManabiLMS",
+  "description": "Nền tảng Micro-LMS & Bài tập Tương tác 4 kỹ năng cho Giáo viên và Học sinh",
+  "start_url": "/learn",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#059669",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
