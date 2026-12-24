@@ -1350,6 +1350,13 @@ export type Database = {
         Args: { p_module_id: string }
         Returns: boolean
       }
+      can_student_self_enroll: {
+        Args: {
+          p_classroom_id: string
+          p_target_status: Database["public"]["Enums"]["enrollment_status"]
+        }
+        Returns: boolean
+      }
       check_practice_question: {
         Args: {
           p_assignment_id: string
@@ -1470,6 +1477,13 @@ export type Database = {
         Returns: boolean
       }
       is_workspace_owner: { Args: { p_workspace_id: string }; Returns: boolean }
+      join_classroom_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: {
+          classroom_id: string
+          status: Database["public"]["Enums"]["enrollment_status"]
+        }[]
+      }
       lookup_classroom_by_invite_code: {
         Args: { p_invite_code: string }
         Returns: {

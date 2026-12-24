@@ -117,85 +117,65 @@ export async function requestJoinClassroomAction(
 ): Promise<
   ActionResult<{ classroomId: string; status: "pending" | "active" }>
 > {
+  const normalizedCode = inviteCode.trim().toUpperCase();
+  if (normalizedCode.length < 4 || normalizedCode.length > 24) {
+    return {
+      ok: false,
+      error: "Mã mời không hợp lệ (cần từ 4–24 ký tự).",
+    };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Bạn cần đăng nhập để tham gia lớp." };
 
-  const { data: lookup, error: lookupErr } = await supabase.rpc(
-    "lookup_classroom_by_invite_code",
-    { p_invite_code: inviteCode }
+  const { data: rows, error } = await supabase.rpc(
+    "join_classroom_by_invite_code",
+    { p_invite_code: normalizedCode }
   );
 
-  if (lookupErr || !lookup || lookup.length === 0) {
-    return {
-      ok: false,
-      error: "Không tìm thấy lớp học với mã mời này hoặc lớp đã đóng.",
-    };
-  }
+  if (error) {
+    console.error("[requestJoinClassroomAction] RPC join_classroom_by_invite_code failed:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+    });
 
-  const cls = lookup[0];
-
-  const { data: existing } = await supabase
-    .from("enrollments")
-    .select("id, status")
-    .eq("classroom_id", cls.classroom_id)
-    .eq("student_id", user.id)
-    .maybeSingle();
-
-  const targetStatus: "pending" | "active" = cls.require_approval
-    ? "pending"
-    : "active";
-
-  if (existing) {
-    if (existing.status === "archived") {
-      // Allow archived students to genuinely re-apply instead of returning a fake pending state
-      const { error: rejoinErr } = await supabase
-        .from("enrollments")
-        .update({
-          status: targetStatus,
-          approved_at: targetStatus === "active" ? new Date().toISOString() : null,
-        })
-        .eq("id", existing.id);
-      if (rejoinErr) {
-        return { ok: false, error: "Không thể gửi lại yêu cầu tham gia lớp." };
-      }
-      revalidatePath("/learn");
-      revalidatePath(`/join/${inviteCode}`);
-      revalidatePath(`/studio/classrooms/${cls.classroom_id}/students`);
+    if (
+      error.code === "P0002" ||
+      error.message.includes("CLASSROOM_NOT_FOUND")
+    ) {
       return {
-        ok: true,
-        data: { classroomId: cls.classroom_id, status: targetStatus },
+        ok: false,
+        error: "Không tìm thấy lớp học với mã mời này hoặc lớp đã đóng.",
       };
     }
 
-    return {
-      ok: true,
-      data: {
-        classroomId: cls.classroom_id,
-        status: existing.status === "active" ? "active" : "pending",
-      },
-    };
-  }
+    if (error.message.includes("AUTHENTICATION_REQUIRED")) {
+      return { ok: false, error: "Bạn cần đăng nhập để tham gia lớp." };
+    }
 
-  const { error } = await supabase.from("enrollments").insert({
-    classroom_id: cls.classroom_id,
-    student_id: user.id,
-    status: targetStatus,
-    approved_at: targetStatus === "active" ? new Date().toISOString() : null,
-  });
-
-  if (error) {
     return { ok: false, error: "Không thể gửi yêu cầu tham gia lớp." };
   }
 
+  const joined = rows?.[0];
+  if (!joined) {
+    return { ok: false, error: "Không thể gửi yêu cầu tham gia lớp." };
+  }
+
+  const resolvedStatus: "pending" | "active" =
+    joined.status === "active" ? "active" : "pending";
+
   revalidatePath("/learn");
-  revalidatePath(`/join/${inviteCode}`);
-  revalidatePath(`/studio/classrooms/${cls.classroom_id}/students`);
+  revalidatePath(`/join/${encodeURIComponent(normalizedCode)}`);
+  revalidatePath("/studio");
+  revalidatePath(`/studio/classrooms/${joined.classroom_id}/students`);
+
   return {
     ok: true,
-    data: { classroomId: cls.classroom_id, status: targetStatus },
+    data: { classroomId: joined.classroom_id, status: resolvedStatus },
   };
 }
 

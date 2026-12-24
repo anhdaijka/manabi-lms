@@ -394,6 +394,191 @@ async function main() {
     `status=${studentStreakRpc.status}`
   );
 
+  // 13. Migration 009: Student self-enrollment (RLS deadlock fix, atomic RPC, archived re-apply)
+  const anonJoinRpc = await restPost(
+    "rpc/join_classroom_by_invite_code",
+    API_KEY,
+    { p_invite_code: "LAN-N4K05" }
+  );
+  check(
+    "Migration 009: anon cannot execute join_classroom_by_invite_code",
+    anonJoinRpc.status === 401 ||
+      anonJoinRpc.status === 403 ||
+      anonJoinRpc.status === 404,
+    `status=${anonJoinRpc.status}`
+  );
+
+  const anonCanEnrollRpc = await restPost(
+    "rpc/can_student_self_enroll",
+    API_KEY,
+    { p_classroom_id: DEMO_CLASSROOM_ID, p_target_status: "pending" }
+  );
+  check(
+    "Migration 009: anon cannot execute can_student_self_enroll",
+    anonCanEnrollRpc.status === 401 ||
+      anonCanEnrollRpc.status === 403 ||
+      anonCanEnrollRpc.status === 404,
+    `status=${anonCanEnrollRpc.status}`
+  );
+
+  const teacherCoursesRes = await restGet(
+    "courses?select=id,workspace_id&is_archived=eq.false&limit=1",
+    teacherToken
+  );
+  const qaCourse =
+    Array.isArray(teacherCoursesRes.data) && teacherCoursesRes.data[0]
+      ? teacherCoursesRes.data[0]
+      : null;
+
+  if (qaCourse && studentUserId) {
+    const codeSuffix = String(Date.now()).slice(-6);
+    const approveCode = `QAA-${codeSuffix}`;
+    const openCode = `QAO-${codeSuffix}`;
+    let approveClassId = null;
+    let openClassId = null;
+
+    try {
+      const createApprove = await restPost(
+        "classrooms?select=id,invite_code",
+        teacherToken,
+        {
+          workspace_id: qaCourse.workspace_id,
+          course_id: qaCourse.id,
+          name: "QA Temp Approval Classroom",
+          invite_code: approveCode,
+          require_approval: true,
+          is_active: true,
+        },
+        { Prefer: "return=representation" }
+      );
+      approveClassId =
+        Array.isArray(createApprove.data) && createApprove.data[0]?.id
+          ? createApprove.data[0].id
+          : null;
+
+      const createOpen = await restPost(
+        "classrooms?select=id,invite_code",
+        teacherToken,
+        {
+          workspace_id: qaCourse.workspace_id,
+          course_id: qaCourse.id,
+          name: "QA Temp Open Classroom",
+          invite_code: openCode,
+          require_approval: false,
+          is_active: true,
+        },
+        { Prefer: "return=representation" }
+      );
+      openClassId =
+        Array.isArray(createOpen.data) && createOpen.data[0]?.id
+          ? createOpen.data[0].id
+          : null;
+
+      check(
+        "Migration 009: created temporary QA classrooms",
+        Boolean(approveClassId && openClassId),
+        `approve=${createApprove.status} open=${createOpen.status}`
+      );
+
+      if (approveClassId) {
+        const spoofActive = await restPost("enrollments", studentToken, {
+          classroom_id: approveClassId,
+          student_id: studentUserId,
+          status: "active",
+        });
+        check(
+          "Migration 009: student cannot spoof status=active on approval-required classroom",
+          spoofActive.status === 401 || spoofActive.status === 403,
+          `status=${spoofActive.status}`
+        );
+
+        const joinPending = await restPost(
+          "rpc/join_classroom_by_invite_code",
+          studentToken,
+          { p_invite_code: approveCode }
+        );
+        check(
+          "Migration 009: student joins approval-required classroom -> pending",
+          joinPending.status === 200 &&
+            Array.isArray(joinPending.data) &&
+            joinPending.data[0]?.classroom_id === approveClassId &&
+            joinPending.data[0]?.status === "pending",
+          `status=${joinPending.status} body=${JSON.stringify(joinPending.data).slice(0, 120)}`
+        );
+
+        // Archive student then verify archived re-apply works cleanly
+        const archiveRes = await restPatch(
+          `enrollments?classroom_id=eq.${approveClassId}&student_id=eq.${studentUserId}`,
+          teacherToken,
+          { status: "archived" }
+        );
+        check(
+          "Migration 009: teacher archives student enrollment",
+          archiveRes.status === 200 || archiveRes.status === 204,
+          `status=${archiveRes.status}`
+        );
+
+        const rejoinRes = await restPost(
+          "rpc/join_classroom_by_invite_code",
+          studentToken,
+          { p_invite_code: approveCode }
+        );
+        check(
+          "Migration 009: archived student can re-apply -> pending",
+          rejoinRes.status === 200 &&
+            Array.isArray(rejoinRes.data) &&
+            rejoinRes.data[0]?.status === "pending",
+          `status=${rejoinRes.status} body=${JSON.stringify(rejoinRes.data).slice(0, 120)}`
+        );
+
+        // Delete enrollment then verify direct REST INSERT (pending) succeeds without RLS deadlock
+        await restDelete(
+          `enrollments?classroom_id=eq.${approveClassId}&student_id=eq.${studentUserId}`,
+          teacherToken
+        );
+        const directPendingInsert = await restPost("enrollments", studentToken, {
+          classroom_id: approveClassId,
+          student_id: studentUserId,
+          status: "pending",
+        });
+        check(
+          "Migration 009: direct REST pending enrollment insert succeeds without RLS catch-22",
+          directPendingInsert.status === 201,
+          `status=${directPendingInsert.status} body=${JSON.stringify(directPendingInsert.data).slice(0, 120)}`
+        );
+      }
+
+      if (openClassId) {
+        const joinActive = await restPost(
+          "rpc/join_classroom_by_invite_code",
+          studentToken,
+          { p_invite_code: openCode }
+        );
+        check(
+          "Migration 009: student joins open classroom -> active",
+          joinActive.status === 200 &&
+            Array.isArray(joinActive.data) &&
+            joinActive.data[0]?.classroom_id === openClassId &&
+            joinActive.data[0]?.status === "active",
+          `status=${joinActive.status} body=${JSON.stringify(joinActive.data).slice(0, 120)}`
+        );
+      }
+    } finally {
+      if (approveClassId) {
+        await restDelete(`classrooms?id=eq.${approveClassId}`, teacherToken);
+      }
+      if (openClassId) {
+        await restDelete(`classrooms?id=eq.${openClassId}`, teacherToken);
+      }
+    }
+  } else {
+    check(
+      "Migration 009: found teacher course for classroom join QA",
+      false,
+      "no non-archived teacher course found"
+    );
+  }
+
   console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 }

@@ -467,6 +467,145 @@ AS $$
   LIMIT 1;
 $$;
 
+-- Helper SECURITY DEFINER tránh vòng lặp RLS giữa enrollments_insert_student và classrooms_select
+CREATE OR REPLACE FUNCTION public.can_student_self_enroll(
+  p_classroom_id UUID,
+  p_target_status public.enrollment_status
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.classrooms c
+    WHERE c.id = p_classroom_id
+      AND c.is_active = TRUE
+      AND (
+        p_target_status = 'pending'::public.enrollment_status
+        OR (
+          p_target_status = 'active'::public.enrollment_status
+          AND c.require_approval = FALSE
+        )
+      )
+  );
+$$;
+
+-- RPC nguyên tử xử lý học sinh tham gia lớp (tự bổ sung profile thiếu & cho phép học sinh archived xin vào lại)
+CREATE OR REPLACE FUNCTION public.join_classroom_by_invite_code(
+  p_invite_code TEXT
+)
+RETURNS TABLE (
+  classroom_id UUID,
+  status public.enrollment_status
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_user_id UUID := auth.uid();
+  v_code TEXT := UPPER(TRIM(COALESCE(p_invite_code, '')));
+  v_classroom_id UUID;
+  v_require_approval BOOLEAN;
+  v_target_status public.enrollment_status;
+  v_existing_id UUID;
+  v_existing_status public.enrollment_status;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'AUTHENTICATION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
+  IF char_length(v_code) < 4 OR char_length(v_code) > 24 THEN
+    RAISE EXCEPTION 'CLASSROOM_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT c.id, c.require_approval
+  INTO v_classroom_id, v_require_approval
+  FROM public.classrooms c
+  WHERE UPPER(c.invite_code) = v_code
+    AND c.is_active = TRUE
+  LIMIT 1;
+
+  IF v_classroom_id IS NULL THEN
+    RAISE EXCEPTION 'CLASSROOM_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
+  INSERT INTO public.profiles (id, email, full_name, avatar_url)
+  SELECT
+    u.id,
+    COALESCE(u.email, ''),
+    COALESCE(
+      u.raw_user_meta_data->>'full_name',
+      u.raw_user_meta_data->>'name',
+      split_part(COALESCE(u.email, 'User'), '@', 1)
+    ),
+    u.raw_user_meta_data->>'avatar_url'
+  FROM auth.users u
+  WHERE u.id = v_user_id
+  ON CONFLICT (id) DO NOTHING;
+
+  v_target_status := CASE
+    WHEN v_require_approval THEN 'pending'::public.enrollment_status
+    ELSE 'active'::public.enrollment_status
+  END;
+
+  SELECT e.id, e.status
+  INTO v_existing_id, v_existing_status
+  FROM public.enrollments e
+  WHERE e.classroom_id = v_classroom_id
+    AND e.student_id = v_user_id
+  FOR UPDATE;
+
+  IF v_existing_id IS NOT NULL THEN
+    IF v_existing_status = 'archived'::public.enrollment_status THEN
+      UPDATE public.enrollments
+      SET
+        status = v_target_status,
+        joined_at = NOW(),
+        approved_at = CASE
+          WHEN v_target_status = 'active'::public.enrollment_status THEN NOW()
+          ELSE NULL
+        END
+      WHERE id = v_existing_id;
+
+      RETURN QUERY SELECT v_classroom_id, v_target_status;
+      RETURN;
+    END IF;
+
+    RETURN QUERY SELECT v_classroom_id, v_existing_status;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.enrollments (
+    classroom_id,
+    student_id,
+    status,
+    approved_at
+  )
+  VALUES (
+    v_classroom_id,
+    v_user_id,
+    v_target_status,
+    CASE
+      WHEN v_target_status = 'active'::public.enrollment_status THEN NOW()
+      ELSE NULL
+    END
+  )
+  ON CONFLICT (classroom_id, student_id) DO NOTHING;
+
+  RETURN QUERY
+  SELECT e.classroom_id, e.status
+  FROM public.enrollments e
+  WHERE e.classroom_id = v_classroom_id
+    AND e.student_id = v_user_id
+  LIMIT 1;
+END;
+$$;
+
 -- ENROLLMENTS
 CREATE POLICY "enrollments_select" ON public.enrollments
   FOR SELECT USING (
@@ -475,16 +614,13 @@ CREATE POLICY "enrollments_select" ON public.enrollments
   );
 
 CREATE POLICY "enrollments_insert_student" ON public.enrollments
-  FOR INSERT WITH CHECK (
-    student_id = auth.uid()
-    AND (
-      -- Chỉ được tự insert với status 'pending', hoặc 'active' nếu lớp tắt require_approval
-      status = 'pending'
-      OR EXISTS (
-        SELECT 1 FROM public.classrooms c
-        WHERE c.id = classroom_id AND c.require_approval = FALSE AND c.is_active = TRUE
-      )
-    )
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    student_id = (SELECT auth.uid())
+    AND teacher_note IS NULL
+    AND (status = 'active'::public.enrollment_status OR approved_at IS NULL)
+    AND public.can_student_self_enroll(classroom_id, status)
   );
 
 CREATE POLICY "enrollments_manage_teacher" ON public.enrollments
@@ -702,4 +838,12 @@ CREATE POLICY "storage_feedback_student_read" ON storage.objects
 --      both pending and active self-enrollments.
 --   6. Added classroom/module ownership checks on student_bookmarks & flashcard_progress.
 --   7. Added UUID regex guards before ::uuid casts on storage.foldername(name).
+--
+-- Migration 009 Addendum (`docs/migrations/009_fix_student_join_classroom_rls.sql`):
+--   1. Replaced inline classrooms subquery in `enrollments_insert_student` with
+--      SECURITY DEFINER `can_student_self_enroll(uuid, enrollment_status)` to
+--      eliminate the circular RLS catch-22 against `classrooms_select`.
+--   2. Added atomic SECURITY DEFINER RPC `join_classroom_by_invite_code(text)`
+--      (authenticated only) supporting profile backfill, both approval modes,
+--      and archived student re-application.
 -- ============================================================================

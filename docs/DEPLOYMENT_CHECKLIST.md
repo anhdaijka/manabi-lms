@@ -22,7 +22,7 @@ Vào **Supabase Dashboard → Authentication → URL Configuration**:
   - `http://localhost:3000/auth/callback` (cho local dev)
 
 ## 3. Database & Storage Verification
-- Đảm bảo đã chạy đủ 4 migration: `001_initial_schema`, `002_rls_and_storage`, `003_quiz_anti_leak_rpcs`, `004_mistake_review_rpcs`.
+- Đảm bảo đã chạy đủ các migration cốt lõi (`001_initial_schema`, `002_rls_and_storage`, `003_quiz_anti_leak_rpcs`, `004_mistake_review_rpcs`) và bản vá RLS mới nhất `docs/migrations/009_fix_student_join_classroom_rls.sql`.
 - 100% bảng trong schema `public` đã bật `RLS` (`relrowsecurity = true`).
 - 3 bucket Storage (`course-assets`, `submission-media`, `teacher-feedback-audio`) đều đặt `public = false` (private, truy cập bằng Signed URL).
 - Bật **Daily Backups** (hoặc PITR trên Pro plan) trong Supabase Dashboard → Database → Backups.
