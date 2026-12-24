@@ -101,7 +101,7 @@ export async function updateSession(request: NextRequest) {
     let fallbackTarget = "/learn";
     const rawRedirect = request.nextUrl.searchParams.get("redirect");
     if (!rawRedirect) {
-      const [profileRes, membershipRes, enrollmentRes] = await Promise.all([
+      const [profileRes, membershipRes, enrollmentRes, adminRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("default_portal")
@@ -115,13 +115,15 @@ export async function updateSession(request: NextRequest) {
           .from("enrollments")
           .select("id", { count: "exact", head: true })
           .eq("student_id", userId),
+        supabase.rpc("is_platform_admin"),
       ]);
 
       const hasWorkspace = (membershipRes.count ?? 0) > 0;
       const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
+      const isPlatformAdmin = !adminRes.error && adminRes.data === true;
 
       if (!hasWorkspace && !hasEnrollment) {
-        fallbackTarget = "/learn";
+        fallbackTarget = isPlatformAdmin ? "/admin" : "/learn";
       } else if (hasWorkspace && !hasEnrollment) {
         fallbackTarget = "/studio";
       } else if (!hasWorkspace && hasEnrollment) {

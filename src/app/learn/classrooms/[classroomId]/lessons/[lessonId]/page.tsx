@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { resolveMediaUrl } from "@/lib/storage/server";
 import { CourseSettingsSchema } from "@/lib/schemas/contracts";
+import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
 import {
   LessonViewerContent,
   type ResolvedLessonBlock,
@@ -246,14 +247,29 @@ async function StudentLessonLoader({
       : null;
 
   const parsedSettings = CourseSettingsSchema.safeParse(course.settings_json);
+  const preset = SUBJECT_PRESETS[course.subject_type] ?? SUBJECT_PRESETS.japanese;
 
   return (
     <LessonViewerContent
       mode="student"
+      subjectType={course.subject_type}
       enableFurigana={
         parsedSettings.success
           ? parsedSettings.data.enable_furigana
-          : course.subject_type === "japanese"
+          : preset.enableFuriganaDefault
+      }
+      enableTts={
+        parsedSettings.success ? parsedSettings.data.enable_tts : true
+      }
+      ttsLang={
+        parsedSettings.success
+          ? parsedSettings.data.tts_lang
+          : preset.ttsLangDefault
+      }
+      enableToneColors={
+        parsedSettings.success
+          ? parsedSettings.data.enable_tone_colors
+          : course.subject_type === "chinese"
       }
       backHref={`/learn/classrooms/${classroomId}`}
       backLabel="Quay lại lộ trình lớp"

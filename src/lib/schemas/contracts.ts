@@ -15,8 +15,24 @@ import { z } from "zod";
 // 1. WORKSPACE & COURSE SETTINGS
 // ============================================================================
 
-export const SubjectTypeSchema = z.enum(["japanese", "english", "general"]);
+export const SubjectTypeSchema = z.enum([
+  "japanese",
+  "english",
+  "chinese",
+  "korean",
+  "general",
+]);
 export type SubjectType = z.infer<typeof SubjectTypeSchema>;
+
+export const TtsLangSchema = z.enum([
+  "ja-JP",
+  "en-US",
+  "en-GB",
+  "zh-CN",
+  "ko-KR",
+  "vi-VN",
+]);
+export type TtsLang = z.infer<typeof TtsLangSchema>;
 
 export const WorkspaceBrandingConfigSchema = z.object({
   skill_tags: z
@@ -30,10 +46,26 @@ export type WorkspaceBrandingConfig = z.infer<typeof WorkspaceBrandingConfigSche
 export const CourseSettingsSchema = z.object({
   enable_furigana: z.boolean().default(true),
   enable_tts: z.boolean().default(true),
-  tts_lang: z.enum(["ja-JP", "en-US", "vi-VN"]).default("ja-JP"),
+  tts_lang: TtsLangSchema.default("ja-JP"),
+  enable_tone_colors: z.boolean().default(true),
   skill_tags: z.array(z.string().min(1).max(40)).optional(),
 });
 export type CourseSettings = z.infer<typeof CourseSettingsSchema>;
+
+export const StudyAudioProviderSchema = z.enum([
+  "youtube",
+  "spotify",
+  "soundcloud",
+]);
+export type StudyAudioProvider = z.infer<typeof StudyAudioProviderSchema>;
+
+export const StudyAudioPresetInputSchema = z.object({
+  title: z.string().trim().min(2, "Tên kênh/bài nhạc tối thiểu 2 ký tự").max(120),
+  source_url: z.string().trim().url("Vui lòng nhập đường dẫn hợp lệ (https://...)"),
+  mood_tag: z.string().trim().min(1).max(40).default("Chill Lo-fi"),
+  sort_order: z.coerce.number().int().min(0).max(999).default(0),
+});
+export type StudyAudioPresetInput = z.infer<typeof StudyAudioPresetInputSchema>;
 
 // ============================================================================
 // 2. LESSON BLOCKS (`lesson_blocks.content_json`)

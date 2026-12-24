@@ -27,7 +27,7 @@ import {
   validateFlashcardRows,
   type ValidatedImportRow,
 } from "@/lib/parsers/csv-import";
-import type { CsvFlashcardRow } from "@/lib/schemas/contracts";
+import type { CsvFlashcardRow, TtsLang } from "@/lib/schemas/contracts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,7 +66,7 @@ interface FlashcardDeckEditorProps {
   courseId: string;
   lessonId: string;
   initialDeckId: string | null;
-  ttsLang: "ja-JP" | "en-US" | "vi-VN";
+  ttsLang: TtsLang;
   canEdit: boolean;
   cards: StudioFlashcardItem[];
   onCardsChange: (next: StudioFlashcardItem[]) => void;

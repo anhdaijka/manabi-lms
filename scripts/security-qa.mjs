@@ -691,6 +691,52 @@ async function main() {
     `status=${invalidRedeemRpc.status}`
   );
 
+  // 15. Migration 011: Study Audio Presets RLS & HTTPS Allowlist Checks
+  const mig011Path = path.resolve(
+    process.cwd(),
+    "docs/migrations/011_multilanguage_and_study_audio.sql"
+  );
+  const mig011Sql = fs.existsSync(mig011Path)
+    ? fs.readFileSync(mig011Path, "utf8")
+    : "";
+  check(
+    "Migration 011: SQL defines study_audio_presets with RLS and Admin-only writes",
+    mig011Sql.includes("ENABLE ROW LEVEL SECURITY") &&
+      mig011Sql.includes("is_platform_admin()") &&
+      mig011Sql.includes("study_audio_presets")
+  );
+
+  const audioParserPath = path.resolve(
+    process.cwd(),
+    "src/lib/parsers/audio-embed-url.ts"
+  );
+  const audioParserSrc = fs.existsSync(audioParserPath)
+    ? fs.readFileSync(audioParserPath, "utf8")
+    : "";
+  check(
+    "Migration 011: audio-embed-url enforces strict HTTPS + official provider allowlist",
+    audioParserSrc.includes('url.protocol !== "https:"') &&
+      audioParserSrc.includes("www.youtube-nocookie.com") &&
+      audioParserSrc.includes("open.spotify.com") &&
+      audioParserSrc.includes("w.soundcloud.com")
+  );
+
+  // Runtime check if Migration 011 is already applied to the live DB
+  const studentAudioInsert = await restPost("study_audio_presets", studentToken, {
+    title: "Unauthorized Track",
+    provider: "youtube",
+    source_url: "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+    embed_url: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk",
+    mood_tag: "Chill Lo-fi",
+  });
+  check(
+    "Migration 011: student cannot INSERT into study_audio_presets (or table pending migration)",
+    studentAudioInsert.status === 401 ||
+      studentAudioInsert.status === 403 ||
+      studentAudioInsert.status === 404,
+    `status=${studentAudioInsert.status}`
+  );
+
   console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 }

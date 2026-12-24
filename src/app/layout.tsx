@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_JP } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+import { RootProviders } from "@/components/atmosphere/root-providers";
 import "./globals.css";
 
 const inter = Inter({
@@ -19,11 +19,11 @@ const notoSansJP = Noto_Sans_JP({
 
 export const metadata: Metadata = {
   title: {
-    default: "ManabiLMS — Micro-LMS & Bài tập Tương tác 4 Kỹ năng",
+    default: "ManabiLMS — Micro-LMS & Bài tập Tương tác Đa ngôn ngữ",
     template: "%s | ManabiLMS",
   },
   description:
-    "Nền tảng quản lý giáo trình, lớp học và bài tập tương tác 4 kỹ năng tối ưu cho Giáo viên độc lập & Tiếng Nhật JLPT.",
+    "Nền tảng quản lý giáo trình, lớp học và bài tập tương tác 4 kỹ năng cho Tiếng Nhật, Anh, Trung, Hàn và Đa môn.",
   manifest: "/manifest.json",
   applicationName: "ManabiLMS",
 };
@@ -42,11 +42,11 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${inter.variable} ${notoSansJP.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-slate-50 font-sans text-slate-900 flex flex-col overflow-x-clip">
-        {children}
-        <Toaster theme="light" richColors position="top-right" />
+      <body className="min-h-full bg-background font-sans text-foreground flex flex-col overflow-x-clip">
+        <RootProviders>{children}</RootProviders>
       </body>
     </html>
   );

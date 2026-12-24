@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/lib/actions/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
 import { cn } from "@/lib/utils";
 
 async function AdminLayoutGuard({ children }: { children: React.ReactNode }) {
@@ -40,33 +41,34 @@ async function AdminLayoutGuard({ children }: { children: React.ReactNode }) {
     profileRes.data?.full_name || profileRes.data?.email || user.email || "Admin";
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-transparent flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/admin"
-              className="inline-flex items-center gap-2 text-slate-900 font-semibold tracking-tight shrink-0"
+              className="inline-flex items-center gap-2 text-foreground font-semibold tracking-tight shrink-0"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900">
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <span className="text-sm sm:text-base">ManabiLMS</span>
             </Link>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-border" aria-hidden="true">
               /
             </span>
-            <span className="truncate text-sm font-medium text-slate-600">
+            <span className="truncate text-sm font-medium text-muted-foreground">
               Quản trị hệ thống
             </span>
           </div>
 
           <nav className="flex items-center gap-2">
+            <ThemeQuickToggle />
             <Link
               href="/learn"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
-                "min-h-9 text-slate-600 hover:text-slate-900"
+                "min-h-9 text-muted-foreground hover:text-foreground"
               )}
             >
               <GraduationCap className="mr-1.5 h-4 w-4" />
@@ -77,14 +79,14 @@ async function AdminLayoutGuard({ children }: { children: React.ReactNode }) {
                 href="/studio"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "sm" }),
-                  "min-h-9 text-indigo-700 hover:bg-indigo-50"
+                  "min-h-9 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950"
                 )}
               >
                 <Presentation className="mr-1.5 h-4 w-4" />
                 <span className="hidden sm:inline">Teacher Studio</span>
               </Link>
             )}
-            <span className="hidden md:inline text-xs text-slate-400 px-1">
+            <span className="hidden md:inline text-xs text-muted-foreground px-1">
               {adminLabel}
             </span>
             <form action={signOutAction}>
@@ -92,7 +94,7 @@ async function AdminLayoutGuard({ children }: { children: React.ReactNode }) {
                 type="submit"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
-                  "min-h-9 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  "min-h-9 border-border text-foreground hover:bg-muted"
                 )}
                 aria-label="Đăng xuất"
               >

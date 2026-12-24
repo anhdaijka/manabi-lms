@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { updateLessonAction } from "@/lib/actions/course-tree";
+import type { SubjectType, TtsLang } from "@/lib/schemas/contracts";
 import { FuriganaProvider } from "@/components/shared/furigana-provider";
+import { PixelFlag } from "@/components/shared/pixel-flag";
 import { LessonBlocksEditor } from "@/components/studio/lesson-blocks-editor";
 import {
   FlashcardDeckEditor,
@@ -38,8 +40,11 @@ interface LessonStudioClientProps {
   workspaceId: string;
   courseId: string;
   courseTitle: string;
+  subjectType: SubjectType;
   enableFurigana: boolean;
-  ttsLang: "ja-JP" | "en-US" | "vi-VN";
+  enableTts: boolean;
+  ttsLang: TtsLang;
+  enableToneColors: boolean;
   moduleTitle: string;
   skillTags: string[];
   canEdit: boolean;
@@ -60,8 +65,11 @@ export function LessonStudioClient({
   workspaceId,
   courseId,
   courseTitle,
+  subjectType,
   enableFurigana,
+  enableTts,
   ttsLang,
+  enableToneColors,
   moduleTitle,
   skillTags,
   canEdit,
@@ -130,7 +138,11 @@ export function LessonStudioClient({
     return (
       <LessonViewerContent
         mode="preview"
+        subjectType={subjectType}
         enableFurigana={enableFurigana}
+        enableTts={enableTts}
+        ttsLang={ttsLang}
+        enableToneColors={enableToneColors}
         backHref={`/studio/courses/${courseId}`}
         backLabel="Quay lại khóa học"
         onExitPreview={() => setPreviewMode(false)}
@@ -154,19 +166,26 @@ export function LessonStudioClient({
   }
 
   return (
-    <FuriganaProvider enabled={enableFurigana}>
+    <FuriganaProvider
+      enabled={enableFurigana}
+      subjectType={subjectType}
+      enableTts={enableTts}
+      ttsLang={ttsLang}
+      initialToneColors={enableToneColors}
+    >
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <Link
               href={`/studio/courses/${courseId}`}
-              className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
+              <PixelFlag subject={subjectType} size="sm" />
               {courseTitle} / {moduleTitle}
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 {title}
               </h1>
               {skillTag && (

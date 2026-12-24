@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
-import { WorkspaceBrandingConfigSchema } from "@/lib/schemas/contracts";
+import {
+  WorkspaceBrandingConfigSchema,
+  type SubjectType,
+} from "@/lib/schemas/contracts";
 import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
 import { WorkspaceSettingsForm } from "@/components/studio/workspace-settings-form";
 import { StorageHygieneCard } from "@/components/studio/storage-hygiene-card";
@@ -18,7 +21,7 @@ type StudioSettingsData =
         name: string;
         slug: string;
         bio: string;
-        default_subject: "japanese" | "english" | "general";
+        default_subject: SubjectType;
         skill_tags: string[];
       };
       expiredMediaCount: number;

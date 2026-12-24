@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import {
+  createCacheClient,
+  createClient,
+  getClaimsUser,
+} from "@/lib/supabase/server";
 import {
   StudioShell,
   type StudioWorkspaceItem,
@@ -20,7 +24,6 @@ type StudioShellData =
       };
       workspaces: StudioWorkspaceItem[];
       activeWorkspace: StudioWorkspaceItem;
-      isPlatformAdmin: boolean;
     };
 
 async function getStudioShellData(): Promise<StudioShellData> {
@@ -31,7 +34,7 @@ async function getStudioShellData(): Promise<StudioShellData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const [profileRes, membershipsRes, adminRes] = await Promise.all([
+  const [profileRes, membershipsRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, avatar_url, email")
@@ -41,7 +44,6 @@ async function getStudioShellData(): Promise<StudioShellData> {
       .from("workspace_members")
       .select("role, workspaces ( id, name, slug )")
       .eq("user_id", user.id),
-    supabase.rpc("is_platform_admin"),
   ]);
 
   const workspaces: StudioWorkspaceItem[] = (membershipsRes.data ?? [])
@@ -68,7 +70,6 @@ async function getStudioShellData(): Promise<StudioShellData> {
     },
     workspaces,
     activeWorkspace: workspaces[0],
-    isPlatformAdmin: !adminRes.error && Boolean(adminRes.data),
   };
 }
 
@@ -77,7 +78,11 @@ async function StudioShellLoader({
 }: {
   children: React.ReactNode;
 }) {
-  const data = await getStudioShellData();
+  const [data, liveSupabase] = await Promise.all([
+    getStudioShellData(),
+    createClient(),
+  ]);
+
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio");
   }
@@ -85,12 +90,16 @@ async function StudioShellLoader({
     redirect("/learn/become-teacher");
   }
 
+  // Đọc quyền Admin trực tiếp (không cache 60s) để hiển thị nút /admin ngay khi được cấp quyền.
+  const adminRes = await liveSupabase.rpc("is_platform_admin");
+  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+
   return (
     <StudioShell
       user={data.user}
       workspaces={data.workspaces}
       activeWorkspace={data.activeWorkspace}
-      isPlatformAdmin={data.isPlatformAdmin}
+      isPlatformAdmin={isPlatformAdmin}
     >
       {children}
     </StudioShell>

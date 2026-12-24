@@ -21,11 +21,13 @@ import {
   buildFlashcardQuizQuestions,
   type FlashcardQuizQuestion,
 } from "@/lib/utils/flashcard-quiz";
+import type { SubjectType, TtsLang } from "@/lib/schemas/contracts";
 import {
   FuriganaProvider,
   FuriganaToggle,
 } from "@/components/shared/furigana-provider";
 import { FuriganaText } from "@/components/shared/furigana-text";
+import { PixelFlag } from "@/components/shared/pixel-flag";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -46,16 +48,20 @@ export interface StudentFlashcardItem {
 interface FlashcardViewerProps {
   backHref: string;
   lessonTitle: string;
+  subjectType?: SubjectType;
   enableFurigana: boolean;
-  ttsLang: "ja-JP" | "en-US" | "vi-VN";
+  ttsLang: TtsLang;
+  enableToneColors?: boolean;
   initialCards: StudentFlashcardItem[];
 }
 
 export function FlashcardViewer({
   backHref,
   lessonTitle,
+  subjectType = "japanese",
   enableFurigana,
   ttsLang,
+  enableToneColors = true,
   initialCards,
 }: FlashcardViewerProps) {
   const [cards, setCards] = useState<StudentFlashcardItem[]>(initialCards);
@@ -287,23 +293,30 @@ export function FlashcardViewer({
   const activeQuizQ = quizQuestions[quizIdx] ?? null;
 
   return (
-    <FuriganaProvider enabled={enableFurigana}>
+    <FuriganaProvider
+      enabled={enableFurigana}
+      subjectType={subjectType}
+      enableTts
+      ttsLang={ttsLang}
+      initialToneColors={enableToneColors}
+    >
       <div className="max-w-2xl mx-auto space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href={backHref}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted"
               aria-label="Quay lại bài học"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="min-w-0">
-              <p className="text-xs text-slate-500">
-                Flashcard &amp; Active Recall
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <PixelFlag subject={subjectType} size="sm" />
+                <span>Flashcard &amp; Active Recall</span>
               </p>
-              <h1 className="truncate font-bold text-slate-900">
+              <h1 className="truncate font-bold text-foreground">
                 {lessonTitle}
               </h1>
             </div>

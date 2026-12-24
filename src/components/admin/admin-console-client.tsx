@@ -3,27 +3,41 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
+  Headphones,
   KeyRound,
   Loader2,
   PauseCircle,
   PlayCircle,
   Plus,
   Search,
+  Trash2,
   UserCheck,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
-import type { SubjectType } from "@/lib/schemas/contracts";
+import { STUDY_AUDIO_MOOD_TAGS } from "@/lib/parsers/audio-embed-url";
+import type {
+  StudyAudioProvider,
+  SubjectType,
+} from "@/lib/schemas/contracts";
 import {
   approveTeacherRequestAction,
   createTeacherInviteCodeAction,
   rejectTeacherRequestAction,
   toggleTeacherInviteCodeAction,
 } from "@/lib/actions/teacher-access";
+import {
+  createStudyAudioPresetAction,
+  deleteStudyAudioPresetAction,
+  toggleStudyAudioPresetAction,
+} from "@/lib/actions/study-audio";
+import { useStudyAtmosphere } from "@/components/atmosphere/study-atmosphere-provider";
+import { PixelFlag } from "@/components/shared/pixel-flag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,13 +78,33 @@ export interface AdminInviteCodeItem {
   created_at: string;
 }
 
+export interface AdminStudyAudioItem {
+  id: string;
+  title: string;
+  provider: StudyAudioProvider;
+  source_url: string;
+  embed_url: string;
+  mood_tag: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
 interface AdminConsoleClientProps {
   requests: AdminTeacherRequestItem[];
   inviteCodes: AdminInviteCodeItem[];
+  audioPresets: AdminStudyAudioItem[];
+  audioMigrationMissing?: boolean;
 }
 
-type ActiveTab = "requests" | "invites";
+type ActiveTab = "requests" | "invites" | "audio";
 type RequestFilter = "pending" | "approved" | "rejected" | "all";
+
+const PROVIDER_LABELS: Record<StudyAudioProvider, string> = {
+  youtube: "YouTube",
+  spotify: "Spotify",
+  soundcloud: "SoundCloud",
+};
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
@@ -107,8 +141,11 @@ function getInviteCodeStatus(item: AdminInviteCodeItem): {
 export function AdminConsoleClient({
   requests,
   inviteCodes,
+  audioPresets,
+  audioMigrationMissing = false,
 }: AdminConsoleClientProps) {
   const router = useRouter();
+  const { refreshAudioPresets } = useStudyAtmosphere();
   const [activeTab, setActiveTab] = useState<ActiveTab>("requests");
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("pending");
   const [searchQuery, setSearchQuery] = useState("");
@@ -128,6 +165,18 @@ export function AdminConsoleClient({
   const [maxUses, setMaxUses] = useState("1");
   const [expiresAt, setExpiresAt] = useState("");
 
+  // Study audio preset form + delete confirmation state
+  const [audioTitle, setAudioTitle] = useState("");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [audioMoodTag, setAudioMoodTag] = useState<string>(
+    STUDY_AUDIO_MOOD_TAGS[0]
+  );
+  const [audioSortOrder, setAudioSortOrder] = useState("0");
+  const [isCreatingAudio, startCreateAudio] = useTransition();
+  const [deleteAudioTarget, setDeleteAudioTarget] =
+    useState<AdminStudyAudioItem | null>(null);
+  const [isDeletingAudio, startDeleteAudio] = useTransition();
+
   const counts = useMemo(() => {
     const pending = requests.filter((r) => r.status === "pending").length;
     const approved = requests.filter((r) => r.status === "approved").length;
@@ -135,8 +184,9 @@ export function AdminConsoleClient({
     const activeCodes = inviteCodes.filter(
       (c) => getInviteCodeStatus(c).usable
     ).length;
-    return { pending, approved, rejected, activeCodes };
-  }, [requests, inviteCodes]);
+    const activeAudio = audioPresets.filter((a) => a.is_active).length;
+    return { pending, approved, rejected, activeCodes, activeAudio };
+  }, [requests, inviteCodes, audioPresets]);
 
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -251,71 +301,144 @@ export function AdminConsoleClient({
     }
   }
 
+  function handleCreateAudio(e: React.FormEvent) {
+    e.preventDefault();
+    startCreateAudio(async () => {
+      const res = await createStudyAudioPresetAction({
+        title: audioTitle,
+        source_url: audioUrl,
+        mood_tag: audioMoodTag,
+        sort_order: Number(audioSortOrder) || 0,
+      });
+
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+
+      toast.success(`Đã thêm kênh nhạc "${audioTitle.trim()}".`);
+      setAudioTitle("");
+      setAudioUrl("");
+      setAudioSortOrder("0");
+      void refreshAudioPresets();
+      router.refresh();
+    });
+  }
+
+  async function handleToggleAudio(item: AdminStudyAudioItem) {
+    setBusyId(item.id);
+    try {
+      const res = await toggleStudyAudioPresetAction({
+        id: item.id,
+        isActive: !item.is_active,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(
+        item.is_active
+          ? `Đã ẩn kênh "${item.title}".`
+          : `Đã bật lại kênh "${item.title}".`
+      );
+      void refreshAudioPresets();
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function handleConfirmDeleteAudio() {
+    if (!deleteAudioTarget) return;
+    const target = deleteAudioTarget;
+    startDeleteAudio(async () => {
+      const res = await deleteStudyAudioPresetAction({ id: target.id });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`Đã xóa kênh "${target.title}".`);
+      setDeleteAudioTarget(null);
+      void refreshAudioPresets();
+      router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quản trị cấp quyền Giáo viên
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Quản trị nền tảng ManabiLMS
           </h1>
-          <p className="text-sm text-slate-600">
-            Xét duyệt đơn mở Teacher Studio và phát hành mã mời Giáo viên kiểm soát
-            số lượng Workspace.
+          <p className="text-sm text-muted-foreground">
+            Xét duyệt đơn mở Teacher Studio, phát hành mã mời Giáo viên và quản lý
+            kho nhạc nền học tập toàn hệ thống.
           </p>
         </div>
       </div>
 
       {/* KPI Strip — single elevation, tabular numbers */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Đơn chờ duyệt</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
+          <p className="text-xs font-medium text-muted-foreground">Đơn chờ duyệt</p>
+          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
             {counts.pending}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Tự tạo 1 Workspace ngay khi duyệt
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Giáo viên đã duyệt</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
+          <p className="text-xs font-medium text-muted-foreground">Giáo viên đã duyệt</p>
+          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
             {counts.approved}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             {counts.rejected} đơn đã từ chối
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Mã mời đang mở</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
+          <p className="text-xs font-medium text-muted-foreground">Mã mời đang mở</p>
+          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
             {counts.activeCodes}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             Tổng cộng {inviteCodes.length} mã đã phát hành
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
+          <p className="text-xs font-medium text-muted-foreground">Kênh nhạc học tập</p>
+          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
+            {counts.activeAudio}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            Tổng cộng {audioPresets.length} kênh đã cấu hình
           </p>
         </div>
       </div>
 
       {/* Primary tab bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
-        <div role="tablist" className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
+        <div role="tablist" className="flex items-center gap-6 overflow-x-auto">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "requests"}
             onClick={() => setActiveTab("requests")}
             className={cn(
-              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
               activeTab === "requests"
-                ? "border-slate-900 text-slate-900"
-                : "border-transparent text-slate-500 hover:text-slate-900"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
             <UserCheck className="h-4 w-4" />
             Đơn đăng ký Giáo viên
-            <span className="tabular-nums text-xs text-slate-400">
+            <span className="tabular-nums text-xs opacity-70">
               ({counts.pending})
             </span>
           </button>
@@ -326,16 +449,35 @@ export function AdminConsoleClient({
             aria-selected={activeTab === "invites"}
             onClick={() => setActiveTab("invites")}
             className={cn(
-              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
               activeTab === "invites"
-                ? "border-slate-900 text-slate-900"
-                : "border-transparent text-slate-500 hover:text-slate-900"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
             <KeyRound className="h-4 w-4" />
             Mã mời Giáo viên
-            <span className="tabular-nums text-xs text-slate-400">
+            <span className="tabular-nums text-xs opacity-70">
               ({inviteCodes.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "audio"}
+            onClick={() => setActiveTab("audio")}
+            className={cn(
+              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
+              activeTab === "audio"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Headphones className="h-4 w-4" />
+            Âm thanh học tập
+            <span className="tabular-nums text-xs opacity-70">
+              ({audioPresets.length})
             </span>
           </button>
         </div>
@@ -440,7 +582,10 @@ export function AdminConsoleClient({
                           <span className="mx-2 text-slate-300" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-slate-600">{subjectLabel}</span>
+                          <span className="inline-flex items-center gap-1 text-muted-foreground align-middle">
+                            <PixelFlag subject={item.default_subject} size="sm" />
+                            <span>{subjectLabel}</span>
+                          </span>
                           <span className="mx-2 text-slate-300" aria-hidden="true">
                             ·
                           </span>
@@ -707,6 +852,232 @@ export function AdminConsoleClient({
         </section>
       )}
 
+      {/* TAB 3: STUDY AUDIO PLAYLIST CONSOLE */}
+      {activeTab === "audio" && (
+        <section className="space-y-5">
+          {audioMigrationMissing && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/60 dark:border-amber-800 p-4 text-sm text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  Chưa áp dụng Migration 011 cho bảng study_audio_presets
+                </p>
+                <p className="text-xs leading-relaxed opacity-90">
+                  Vui lòng chạy tệp SQL{" "}
+                  <code className="rounded bg-black/10 px-1.5 py-0.5 font-mono">
+                    docs/migrations/011_multilanguage_and_study_audio.sql
+                  </code>{" "}
+                  trong Supabase SQL Editor để kích hoạt danh sách nhạc Lofi/YouTube/Spotify/SoundCloud
+                  và môn Tiếng Trung, Tiếng Hàn.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleCreateAudio}
+            className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-5 space-y-4"
+          >
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold text-foreground">
+                Thêm kênh nhạc học tập (YouTube / Spotify / SoundCloud)
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Chỉ chấp nhận liên kết HTTPS chính thức từ YouTube, Spotify hoặc
+                SoundCloud. Danh sách này sẽ hiển thị ngay trong Mini-Player góc dưới
+                phải của học viên và giáo viên.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
+              <div className="lg:col-span-4 space-y-1.5">
+                <Label htmlFor="audio-title" className="text-xs">
+                  Tên kênh / Playlist *
+                </Label>
+                <Input
+                  id="audio-title"
+                  value={audioTitle}
+                  onChange={(e) => setAudioTitle(e.target.value)}
+                  placeholder="VD: Lofi Girl — Beats to Study"
+                  maxLength={120}
+                  disabled={isCreatingAudio || audioMigrationMissing}
+                  required
+                  className="h-9 text-sm bg-background"
+                />
+              </div>
+
+              <div className="lg:col-span-4 space-y-1.5">
+                <Label htmlFor="audio-url" className="text-xs">
+                  Đường dẫn YouTube / Spotify / SoundCloud *
+                </Label>
+                <Input
+                  id="audio-url"
+                  type="url"
+                  value={audioUrl}
+                  onChange={(e) => setAudioUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  disabled={isCreatingAudio || audioMigrationMissing}
+                  required
+                  className="h-9 text-sm bg-background"
+                />
+              </div>
+
+              <div className="lg:col-span-3 space-y-1.5">
+                <Label htmlFor="audio-mood" className="text-xs">
+                  Nhãn tâm trạng / Mùa &amp; Lễ hội
+                </Label>
+                <select
+                  id="audio-mood"
+                  value={audioMoodTag}
+                  onChange={(e) => setAudioMoodTag(e.target.value)}
+                  disabled={isCreatingAudio || audioMigrationMissing}
+                  className="flex h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  {STUDY_AUDIO_MOOD_TAGS.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="lg:col-span-1 space-y-1.5">
+                <Label htmlFor="audio-sort" className="text-xs">
+                  Thứ tự
+                </Label>
+                <Input
+                  id="audio-sort"
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={audioSortOrder}
+                  onChange={(e) => setAudioSortOrder(e.target.value)}
+                  disabled={isCreatingAudio || audioMigrationMissing}
+                  className="h-9 tabular-nums text-sm bg-background"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isCreatingAudio || audioMigrationMissing}
+                className="min-h-9 bg-primary text-primary-foreground hover:opacity-95"
+              >
+                {isCreatingAudio ? (
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                ) : (
+                  <Plus className="mr-1.5 h-4 w-4" />
+                )}
+                Thêm kênh nhạc
+              </Button>
+            </div>
+          </form>
+
+          <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs overflow-hidden">
+            {audioPresets.length === 0 ? (
+              <div className="px-6 py-12 text-center text-sm text-muted-foreground">
+                Chưa có kênh nhạc nào được cấu hình. Thêm link YouTube, Spotify hoặc
+                SoundCloud phía trên để học sinh có thể mở nhạc nền học tập.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
+                      <th className="px-4 py-3">Kênh nhạc</th>
+                      <th className="px-4 py-3">Nền tảng</th>
+                      <th className="px-4 py-3">Mùa / Tâm trạng</th>
+                      <th className="px-4 py-3">Thứ tự</th>
+                      <th className="px-4 py-3">Trạng thái</th>
+                      <th className="px-4 py-3 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {audioPresets.map((item) => {
+                      const isItemBusy = busyId === item.id;
+                      return (
+                        <tr key={item.id} className="hover:bg-muted/40">
+                          <td className="px-4 py-3 max-w-xs">
+                            <p className="font-semibold text-foreground truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] font-mono text-muted-foreground truncate">
+                              {item.source_url}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="inline-flex items-center rounded-md border border-border bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground">
+                              {PROVIDER_LABELS[item.provider]}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                            {item.mood_tag}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums text-xs text-muted-foreground">
+                            {item.sort_order}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span
+                              className={cn(
+                                "text-xs font-medium",
+                                item.is_active
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-muted-foreground"
+                              )}
+                            >
+                              {item.is_active ? "Đang bật" : "Đang ẩn"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={isItemBusy}
+                                onClick={() => void handleToggleAudio(item)}
+                                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                {isItemBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : item.is_active ? (
+                                  <>
+                                    <PauseCircle className="mr-1 h-3.5 w-3.5" />
+                                    Ẩn
+                                  </>
+                                ) : (
+                                  <>
+                                    <PlayCircle className="mr-1 h-3.5 w-3.5" />
+                                    Bật lại
+                                  </>
+                                )}
+                              </Button>
+
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={isItemBusy}
+                                onClick={() => setDeleteAudioTarget(item)}
+                                className="h-8 px-2.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Reject Reason Dialog */}
       <Dialog
         open={Boolean(rejectTarget)}
@@ -769,6 +1140,52 @@ export function AdminConsoleClient({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Study Audio Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteAudioTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingAudio) {
+            setDeleteAudioTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Xóa kênh nhạc học tập</DialogTitle>
+            <DialogDescription>
+              {deleteAudioTarget
+                ? `Bạn có chắc muốn xóa kênh "${deleteAudioTarget.title}" khỏi danh sách phát của hệ thống?`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingAudio}
+              onClick={() => setDeleteAudioTarget(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isDeletingAudio}
+              onClick={handleConfirmDeleteAudio}
+              className="bg-rose-600 text-white hover:bg-rose-700"
+            >
+              {isDeletingAudio ? (
+                <>
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  Đang xóa...
+                </>
+              ) : (
+                "Xác nhận xóa"
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

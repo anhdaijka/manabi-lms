@@ -29,7 +29,7 @@ export async function getPostAuthDestination(): Promise<string> {
     return "/login";
   }
 
-  const [profileRes, membershipRes, enrollmentRes] = await Promise.all([
+  const [profileRes, membershipRes, enrollmentRes, adminRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("default_portal")
@@ -43,13 +43,15 @@ export async function getPostAuthDestination(): Promise<string> {
       .from("enrollments")
       .select("id", { count: "exact", head: true })
       .eq("student_id", user.id),
+    supabase.rpc("is_platform_admin"),
   ]);
 
   const hasWorkspace = (membershipRes.count ?? 0) > 0;
   const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
+  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
 
   if (!hasWorkspace && !hasEnrollment) {
-    return "/learn";
+    return isPlatformAdmin ? "/admin" : "/learn";
   }
 
   if (hasWorkspace && !hasEnrollment) {

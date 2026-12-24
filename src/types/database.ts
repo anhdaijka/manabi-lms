@@ -1094,6 +1094,57 @@ export type Database = {
           },
         ]
       }
+      study_audio_presets: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          embed_url: string
+          id: string
+          is_active: boolean
+          mood_tag: string
+          provider: string
+          sort_order: number
+          source_url: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          embed_url: string
+          id?: string
+          is_active?: boolean
+          mood_tag?: string
+          provider: string
+          sort_order?: number
+          source_url: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          embed_url?: string
+          id?: string
+          is_active?: boolean
+          mood_tag?: string
+          provider?: string
+          sort_order?: number
+          source_url?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_audio_presets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submissions: {
         Row: {
           answers_json: NonNullable<Json>
@@ -1679,7 +1730,7 @@ export type Database = {
         | "ordering"
         | "matching"
       quiz_mode: "practice" | "homework" | "exam"
-      subject_type: "japanese" | "english" | "general"
+      subject_type: "japanese" | "english" | "chinese" | "korean" | "general"
       submission_status:
         | "in_progress"
         | "submitted"
@@ -1832,7 +1883,7 @@ export const Constants = {
         "matching",
       ],
       quiz_mode: ["practice", "homework", "exam"],
-      subject_type: ["japanese", "english", "general"],
+      subject_type: ["japanese", "english", "chinese", "korean", "general"],
       submission_status: [
         "in_progress",
         "submitted",

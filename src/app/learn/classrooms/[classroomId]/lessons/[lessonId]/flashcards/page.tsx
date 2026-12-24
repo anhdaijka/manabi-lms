@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { resolveMediaUrl } from "@/lib/storage/server";
 import { CourseSettingsSchema } from "@/lib/schemas/contracts";
+import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
 import {
   FlashcardViewer,
   type StudentFlashcardItem,
@@ -151,22 +152,27 @@ async function FlashcardsLoader({
   );
 
   const parsedSettings = CourseSettingsSchema.safeParse(course.settings_json);
+  const preset = SUBJECT_PRESETS[course.subject_type] ?? SUBJECT_PRESETS.japanese;
 
   return (
     <FlashcardViewer
       backHref={`/learn/classrooms/${classroomId}/lessons/${lessonId}`}
       lessonTitle={lesson.title}
+      subjectType={course.subject_type}
       enableFurigana={
         parsedSettings.success
           ? parsedSettings.data.enable_furigana
-          : course.subject_type === "japanese"
+          : preset.enableFuriganaDefault
       }
       ttsLang={
         parsedSettings.success
           ? parsedSettings.data.tts_lang
-          : course.subject_type === "japanese"
-            ? "ja-JP"
-            : "vi-VN"
+          : preset.ttsLangDefault
+      }
+      enableToneColors={
+        parsedSettings.success
+          ? parsedSettings.data.enable_tone_colors
+          : course.subject_type === "chinese"
       }
       initialCards={initialCards}
     />

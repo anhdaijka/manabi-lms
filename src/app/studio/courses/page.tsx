@@ -2,7 +2,11 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
-import { CourseSettingsSchema } from "@/lib/schemas/contracts";
+import {
+  CourseSettingsSchema,
+  type SubjectType,
+} from "@/lib/schemas/contracts";
+import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
 import {
   CoursesClient,
   type CourseListItem,
@@ -15,7 +19,7 @@ type StudioCoursesData =
   | {
       status: "ok";
       workspaceId: string;
-      defaultSubject: "japanese" | "english" | "general";
+      defaultSubject: SubjectType;
       canEdit: boolean;
       courses: CourseListItem[];
     };
@@ -68,9 +72,12 @@ async function getStudioCoursesData(): Promise<StudioCoursesData> {
       settings: parsedSettings.success
         ? parsedSettings.data
         : {
-            enable_furigana: row.subject_type === "japanese",
+            enable_furigana:
+              SUBJECT_PRESETS[row.subject_type]?.enableFuriganaDefault ?? false,
             enable_tts: true,
-            tts_lang: row.subject_type === "japanese" ? "ja-JP" : "vi-VN",
+            tts_lang:
+              SUBJECT_PRESETS[row.subject_type]?.ttsLangDefault ?? "vi-VN",
+            enable_tone_colors: row.subject_type === "chinese",
           },
       is_archived: row.is_archived,
       module_count: modules.length,

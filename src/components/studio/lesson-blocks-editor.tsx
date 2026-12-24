@@ -24,10 +24,13 @@ import {
   FileAudio,
   FileText,
   GripVertical,
+  Lightbulb,
   Loader2,
+  Minus,
   Pencil,
   Presentation,
   Save,
+  Table2,
   Trash2,
   Video,
 } from "lucide-react";
@@ -321,6 +324,25 @@ export function LessonBlocksEditor({
     });
   }
 
+  function insertMarkdownSnippet(snippet: string) {
+    const el = textareaRef.current;
+    if (!el) {
+      setMarkdown((prev) => `${prev}${prev.trim() ? "\n\n" : ""}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const prefix = start > 0 && markdown[start - 1] !== "\n" ? "\n\n" : "";
+    const next =
+      markdown.slice(0, start) + prefix + snippet + markdown.slice(end);
+    setMarkdown(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const cursor = start + prefix.length + snippet.length;
+      el.setSelectionRange(cursor, cursor);
+    });
+  }
+
   async function handleSaveBlock(e: React.FormEvent) {
     e.preventDefault();
     let payload: LessonBlockPayload;
@@ -580,8 +602,10 @@ export function LessonBlocksEditor({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
           className={cn(
-            "max-h-[90vh] overflow-y-auto bg-white",
-            activeType === "richtext" ? "sm:max-w-4xl" : "sm:max-w-xl"
+            "max-h-[92vh] overflow-y-auto bg-white",
+            activeType === "richtext"
+              ? "sm:max-w-5xl lg:max-w-6xl"
+              : "sm:max-w-xl"
           )}
         >
           <DialogHeader>
@@ -683,12 +707,12 @@ export function LessonBlocksEditor({
             )}
 
             {activeType === "richtext" && (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="richtext-md">
                     Nội dung Markdown + Furigana
                   </Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       type="button"
                       variant="outline"
@@ -698,14 +722,54 @@ export function LessonBlocksEditor({
                     >
                       Chèn Furigana (Ctrl+Shift+F)
                     </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        insertMarkdownSnippet(
+                          "| Từ vựng | Cách đọc | Hán Việt | Nghĩa & Ví dụ |\n| :--- | :--- | :--- | :--- |\n| `[食](た)べます` | たべます | THỰC | Ăn (`ごはんを～`) |\n| `[飲](の)みます` | のみます | ẨM | Uống (`[水](みず)を～`) |"
+                        )
+                      }
+                      className="min-h-9 text-xs"
+                    >
+                      <Table2 className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+                      Bảng
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        insertMarkdownSnippet(
+                          "> [!TIP] Mẹo ghi nhớ\n> Nội dung lưu ý quan trọng cho học viên..."
+                        )
+                      }
+                      className="min-h-9 text-xs"
+                    >
+                      <Lightbulb className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
+                      Mẹo nhớ
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        insertMarkdownSnippet("---\n\n## Mục mới\n")
+                      }
+                      className="min-h-9 text-xs"
+                    >
+                      <Minus className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+                      Phân mục
+                    </Button>
                     <FuriganaToggle className="min-h-9" />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <Textarea
                     ref={textareaRef}
                     id="richtext-md"
-                    rows={12}
+                    rows={16}
                     value={markdown}
                     onChange={(e) => setMarkdown(e.target.value)}
                     onKeyDown={(e) => {
@@ -718,19 +782,19 @@ export function LessonBlocksEditor({
                         insertFuriganaSyntax();
                       }
                     }}
-                    placeholder={"## Ngữ pháp bài 1\n- [毎日](まいにち)[日本語](にほんご)を[勉強](べんきょう)します。\n> Ghi chú quan trọng..."}
-                    className="font-mono text-sm leading-relaxed"
+                    placeholder={"## Ngữ pháp bài 1\n- `[毎日](まいにち)` `[日本語](にほんご)` を `[勉強](べんきょう)` します。\n\n> [!TIP] Mẹo nhớ\n> Chú ý trợ từ を đi cùng tha động từ."}
+                    className="font-mono text-sm leading-relaxed min-h-[380px]"
                     required
                   />
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 max-h-[340px] overflow-y-auto">
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-2">
-                      Xem trước trực tiếp
+                  <div className="rounded-xl border border-slate-200 bg-white p-5 max-h-[480px] overflow-y-auto">
+                    <p className="text-xs font-medium text-slate-400 mb-3 pb-2 border-b border-slate-100">
+                      Xem trước trực tiếp (giống góc nhìn học sinh)
                     </p>
                     {markdown.trim() ? (
                       <RichFuriganaMarkdown markdown={markdown} />
                     ) : (
                       <p className="text-xs text-slate-400">
-                        Nhập nội dung bên trái để xem trước Furigana...
+                        Nhập nội dung bên trái để xem trước bảng, callout và Furigana...
                       </p>
                     )}
                   </div>

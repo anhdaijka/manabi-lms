@@ -39,6 +39,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-soft: var(--brand-accent-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,73 +50,227 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Default Mood: Emerald Study (Light) */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #ecfdf5;
+  --accent-foreground: #065f46;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #10b981;
+  --brand-accent: #059669;
+  --brand-accent-soft: #ecfdf5;
+  --chart-1: #10b981;
+  --chart-2: #0ea5e9;
+  --chart-3: #6366f1;
+  --chart-4: #f59e0b;
+  --chart-5: #ec4899;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #059669;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecfdf5;
+  --sidebar-accent-foreground: #065f46;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #10b981;
 }
 
+/* Default Mood: Emerald Study (Dark) */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0b1120;
+  --foreground: #f1f5f9;
+  --card: #111a2e;
+  --card-foreground: #f1f5f9;
+  --popover: #111a2e;
+  --popover-foreground: #f1f5f9;
+  --primary: #10b981;
+  --primary-foreground: #052e16;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #132a24;
+  --accent-foreground: #6ee7b7;
+  --destructive: #ef4444;
+  --border: #1e293b;
+  --input: #334155;
+  --ring: #34d399;
+  --brand-accent: #34d399;
+  --brand-accent-soft: #132a24;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #052e16;
+  --sidebar-accent: #132a24;
+  --sidebar-accent-foreground: #6ee7b7;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #34d399;
+}
+
+/* Mood 2: Sakura Kyoto */
+html[data-color-mood="sakura"] {
+  --background: #fdf6f7;
+  --foreground: #2b1821;
+  --card: #fffbfc;
+  --card-foreground: #2b1821;
+  --popover: #fffbfc;
+  --popover-foreground: #2b1821;
+  --primary: #be185d;
+  --primary-foreground: #ffffff;
+  --secondary: #fae8ee;
+  --secondary-foreground: #3b1d2b;
+  --muted: #f8e9ee;
+  --muted-foreground: #785263;
+  --accent: #fce7f3;
+  --accent-foreground: #9d174d;
+  --border: #f0d5df;
+  --input: #ecc8d6;
+  --ring: #db2777;
+  --brand-accent: #be185d;
+  --brand-accent-soft: #fce7f3;
+  --sidebar: #fffbfc;
+  --sidebar-foreground: #2b1821;
+  --sidebar-border: #f0d5df;
+}
+
+html.dark[data-color-mood="sakura"] {
+  --background: #170f15;
+  --foreground: #faf1f5;
+  --card: #21161e;
+  --card-foreground: #faf1f5;
+  --popover: #21161e;
+  --popover-foreground: #faf1f5;
+  --primary: #f472b6;
+  --primary-foreground: #2a0a1a;
+  --secondary: #2f1f2b;
+  --secondary-foreground: #faf1f5;
+  --muted: #2d1e29;
+  --muted-foreground: #c4a3b4;
+  --accent: #3a1f30;
+  --accent-foreground: #f9a8d4;
+  --border: #3a2634;
+  --input: #4a3142;
+  --ring: #f472b6;
+  --brand-accent: #f472b6;
+  --brand-accent-soft: #3a1f30;
+  --sidebar: #1c1219;
+  --sidebar-foreground: #faf1f5;
+  --sidebar-border: #3a2634;
+}
+
+/* Mood 3: Midnight Lo-fi */
+html[data-color-mood="lofi"] {
+  --background: #f4f5fc;
+  --foreground: #141736;
+  --card: #ffffff;
+  --card-foreground: #141736;
+  --popover: #ffffff;
+  --popover-foreground: #141736;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eaf8;
+  --secondary-foreground: #1e224d;
+  --muted: #eceef9;
+  --muted-foreground: #555b85;
+  --accent: #e0e7ff;
+  --accent-foreground: #3730a3;
+  --border: #d9ddf2;
+  --input: #cfd5ef;
+  --ring: #6366f1;
+  --brand-accent: #4f46e5;
+  --brand-accent-soft: #e0e7ff;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #141736;
+  --sidebar-border: #d9ddf2;
+}
+
+html.dark[data-color-mood="lofi"] {
+  --background: #0c0e22;
+  --foreground: #eef0ff;
+  --card: #141733;
+  --card-foreground: #eef0ff;
+  --popover: #141733;
+  --popover-foreground: #eef0ff;
+  --primary: #818cf8;
+  --primary-foreground: #0c0e22;
+  --secondary: #1e224a;
+  --secondary-foreground: #eef0ff;
+  --muted: #1c2044;
+  --muted-foreground: #a0a7d6;
+  --accent: #232758;
+  --accent-foreground: #c7d2fe;
+  --border: #262b5c;
+  --input: #343b78;
+  --ring: #818cf8;
+  --brand-accent: #818cf8;
+  --brand-accent-soft: #232758;
+  --sidebar: #10132b;
+  --sidebar-foreground: #eef0ff;
+  --sidebar-border: #262b5c;
+}
+
+/* Mood 4: Matcha Paper */
+html[data-color-mood="matcha"] {
+  --background: #f6f4ea;
+  --foreground: #202819;
+  --card: #fcfbf5;
+  --card-foreground: #202819;
+  --popover: #fcfbf5;
+  --popover-foreground: #202819;
+  --primary: #4d7c0f;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe9da;
+  --secondary-foreground: #2b3522;
+  --muted: #efede0;
+  --muted-foreground: #5c6850;
+  --accent: #ecfccb;
+  --accent-foreground: #365314;
+  --border: #dfdcca;
+  --input: #d6d3be;
+  --ring: #65a30d;
+  --brand-accent: #4d7c0f;
+  --brand-accent-soft: #ecfccb;
+  --sidebar: #faf9f0;
+  --sidebar-foreground: #202819;
+  --sidebar-border: #dfdcca;
+}
+
+html.dark[data-color-mood="matcha"] {
+  --background: #101611;
+  --foreground: #eef3e8;
+  --card: #172019;
+  --card-foreground: #eef3e8;
+  --popover: #172019;
+  --popover-foreground: #eef3e8;
+  --primary: #84cc16;
+  --primary-foreground: #142207;
+  --secondary: #222f24;
+  --secondary-foreground: #eef3e8;
+  --muted: #202c22;
+  --muted-foreground: #9fb098;
+  --accent: #24341e;
+  --accent-foreground: #bef264;
+  --border: #29382c;
+  --input: #36493a;
+  --ring: #a3e635;
+  --brand-accent: #a3e635;
+  --brand-accent-soft: #24341e;
+  --sidebar: #131b15;
+  --sidebar-foreground: #eef3e8;
+  --sidebar-border: #29382c;
 }
 
 @layer base {
@@ -137,4 +293,9 @@
     padding-bottom: 0.16em;
     transform: translateY(-0.18em);
   }
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }

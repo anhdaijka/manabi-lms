@@ -24,8 +24,17 @@ import {
   updateCourseAction,
 } from "@/lib/actions/courses";
 import { seedDemoN4CourseAction } from "@/lib/actions/demo-seed";
-import type { CourseSettings, SubjectType } from "@/lib/schemas/contracts";
-import { SUBJECT_OPTIONS, SUBJECT_PRESETS } from "@/lib/constants/subjects";
+import type {
+  CourseSettings,
+  SubjectType,
+  TtsLang,
+} from "@/lib/schemas/contracts";
+import {
+  ALL_TTS_LANG_OPTIONS,
+  SUBJECT_OPTIONS,
+  SUBJECT_PRESETS,
+} from "@/lib/constants/subjects";
+import { PixelFlag } from "@/components/shared/pixel-flag";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -100,8 +109,11 @@ export function CoursesClient({
     SUBJECT_PRESETS[defaultSubject].enableFuriganaDefault
   );
   const [enableTts, setEnableTts] = useState(true);
-  const [ttsLang, setTtsLang] = useState<"ja-JP" | "en-US" | "vi-VN">(
+  const [ttsLang, setTtsLang] = useState<TtsLang>(
     SUBJECT_PRESETS[defaultSubject].ttsLangDefault
+  );
+  const [enableToneColors, setEnableToneColors] = useState(
+    defaultSubject === "chinese"
   );
   const [isSaving, setIsSaving] = useState(false);
 
@@ -127,6 +139,7 @@ export function CoursesClient({
     setEnableFurigana(SUBJECT_PRESETS[defaultSubject].enableFuriganaDefault);
     setEnableTts(true);
     setTtsLang(SUBJECT_PRESETS[defaultSubject].ttsLangDefault);
+    setEnableToneColors(defaultSubject === "chinese");
     setDialogOpen(true);
   }
 
@@ -139,6 +152,7 @@ export function CoursesClient({
     setEnableFurigana(course.settings.enable_furigana);
     setEnableTts(course.settings.enable_tts);
     setTtsLang(course.settings.tts_lang);
+    setEnableToneColors(course.settings.enable_tone_colors ?? true);
     setDialogOpen(true);
   }
 
@@ -147,6 +161,7 @@ export function CoursesClient({
     if (!editingCourse) {
       setEnableFurigana(SUBJECT_PRESETS[next].enableFuriganaDefault);
       setTtsLang(SUBJECT_PRESETS[next].ttsLangDefault);
+      setEnableToneColors(next === "chinese");
     }
   }
 
@@ -171,6 +186,7 @@ export function CoursesClient({
           enable_furigana: enableFurigana,
           enable_tts: enableTts,
           tts_lang: ttsLang,
+          enable_tone_colors: enableToneColors,
         },
       };
 
@@ -387,8 +403,9 @@ export function CoursesClient({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge
                       variant="secondary"
-                      className="bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200"
                     >
+                      <PixelFlag subject={course.subject_type} size="sm" />
                       {SUBJECT_PRESETS[course.subject_type].label}
                     </Badge>
                     {course.level_tag && (
@@ -401,7 +418,7 @@ export function CoursesClient({
                         variant="outline"
                         className="border-emerald-200 bg-emerald-50 text-emerald-700"
                       >
-                        Furigana
+                        {SUBJECT_PRESETS[course.subject_type].annotationLabel}
                       </Badge>
                     )}
                   </div>
@@ -571,10 +588,10 @@ export function CoursesClient({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-slate-800">
-                    Bật hỗ trợ Furigana
+                    Bật hỗ trợ {SUBJECT_PRESETS[subjectType].annotationLabel}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Tự động render cú pháp [漢字](かんじ) và nút gạt あ/漢.
+                    Tự động render cú pháp {SUBJECT_PRESETS[subjectType].annotationExample} và nút gạt {SUBJECT_PRESETS[subjectType].annotationShortLabel}.
                   </p>
                 </div>
                 <Switch
@@ -583,13 +600,30 @@ export function CoursesClient({
                 />
               </div>
 
+              {subjectType === "chinese" && enableFurigana && (
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-800">
+                      Tô màu 4 thanh điệu Pinyin
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Tự động phân màu Thanh 1–4 giúp học sinh nhớ thanh điệu nhanh.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={enableToneColors}
+                    onCheckedChange={setEnableToneColors}
+                  />
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
                 <div>
                   <p className="text-sm font-medium text-slate-800">
                     Phát âm trình duyệt (Web Speech TTS)
                   </p>
                   <p className="text-xs text-slate-500">
-                    Dùng khi thẻ Flashcard chưa tải file Audio riêng.
+                    Cho phép học sinh bấm trực tiếp từ vựng/Flashcard để nghe đọc.
                   </p>
                 </div>
                 <Switch checked={enableTts} onCheckedChange={setEnableTts} />
@@ -603,16 +637,14 @@ export function CoursesClient({
                   <select
                     id="course-tts-lang"
                     value={ttsLang}
-                    onChange={(e) =>
-                      setTtsLang(
-                        e.target.value as "ja-JP" | "en-US" | "vi-VN"
-                      )
-                    }
+                    onChange={(e) => setTtsLang(e.target.value as TtsLang)}
                     className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-800"
                   >
-                    <option value="ja-JP">Tiếng Nhật (ja-JP)</option>
-                    <option value="en-US">Tiếng Anh (en-US)</option>
-                    <option value="vi-VN">Tiếng Việt (vi-VN)</option>
+                    {ALL_TTS_LANG_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { signOutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
+import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -88,20 +89,20 @@ export function LearnShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-transparent flex flex-col">
       {/* Desktop & Mobile Topbar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link
               href="/learn"
-              className="inline-flex items-center gap-2.5 text-slate-900 font-semibold tracking-tight"
+              className="inline-flex items-center gap-2.5 text-foreground font-semibold tracking-tight"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                 <BookOpen className="h-5 w-5" />
               </span>
               <span className="text-base sm:text-lg">
-                Manabi<span className="text-emerald-600">LMS</span>
+                Manabi<span className="text-primary">LMS</span>
               </span>
             </Link>
 
@@ -117,8 +118,8 @@ export function LearnShell({
                     className={cn(
                       "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors min-h-10",
                       active
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -129,14 +130,28 @@ export function LearnShell({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <ThemeQuickToggle />
+            {isPlatformAdmin && (
+              <Link
+                href="/admin"
+                prefetch={true}
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "inline-flex min-h-10 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap shrink-0"
+                )}
+              >
+                <ShieldCheck className="mr-1.5 h-4 w-4" />
+                <span>Quản trị</span>
+              </Link>
+            )}
             {hasWorkspace && (
               <Link
                 href="/studio"
                 prefetch={true}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
-                  "hidden sm:inline-flex min-h-10 border-indigo-200 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 whitespace-nowrap shrink-0"
+                  "hidden sm:inline-flex min-h-10 border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 whitespace-nowrap shrink-0"
                 )}
               >
                 <Presentation className="mr-1.5 h-4 w-4" />
@@ -150,7 +165,7 @@ export function LearnShell({
                 render={
                   <button
                     type="button"
-                    className="hidden md:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pr-3 hover:bg-slate-50 transition-colors min-h-10"
+                    className="hidden md:inline-flex items-center gap-2 rounded-full border border-border bg-card p-1 pr-3 hover:bg-muted transition-colors min-h-10"
                   />
                 }
               >
@@ -159,21 +174,21 @@ export function LearnShell({
                     src={user.avatarUrl ?? undefined}
                     alt={user.fullName}
                   />
-                  <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                  <AvatarFallback className="bg-accent text-accent-foreground text-xs font-semibold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <span className="max-w-[120px] truncate text-sm font-medium text-slate-700">
+                <span className="max-w-[120px] truncate text-sm font-medium text-foreground">
                   {user.fullName || "Học viên"}
                 </span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>
-                    <p className="truncate font-semibold text-slate-900">
+                    <p className="truncate font-semibold text-foreground">
                       {user.fullName || "Học viên"}
                     </p>
-                    <p className="truncate text-xs font-normal text-slate-500">
+                    <p className="truncate text-xs font-normal text-muted-foreground">
                       {user.email}
                     </p>
                   </DropdownMenuLabel>
@@ -230,7 +245,7 @@ export function LearnShell({
       {/* Mobile Bottom Tab Bar (3 mục: Lớp học, Sổ lỗi sai, Hồ sơ) */}
       <nav
         aria-label="Điều hướng chính học sinh"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-3 h-16">
           <Link
@@ -239,8 +254,8 @@ export function LearnShell({
             className={cn(
               "flex flex-col items-center justify-center gap-1 text-[11px] font-medium min-h-11",
               isActive("/learn", true)
-                ? "text-emerald-600"
-                : "text-slate-500 hover:text-slate-800"
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <GraduationCap className="h-5 w-5" />
@@ -253,8 +268,8 @@ export function LearnShell({
             className={cn(
               "flex flex-col items-center justify-center gap-1 text-[11px] font-medium min-h-11",
               isActive("/learn/mistakes", false)
-                ? "text-emerald-600"
-                : "text-slate-500 hover:text-slate-800"
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <AlertCircle className="h-5 w-5" />
@@ -266,19 +281,19 @@ export function LearnShell({
               render={
                 <button
                   type="button"
-                  className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 min-h-11"
+                  className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground min-h-11"
                 />
               }
             >
               <User className="h-5 w-5" />
               <span>Hồ sơ</span>
             </SheetTrigger>
-            <SheetContent side="bottom" className="rounded-t-2xl bg-white pb-8 px-5">
+            <SheetContent side="bottom" className="rounded-t-2xl bg-card text-card-foreground pb-8 px-5">
               <SheetHeader className="text-left">
                 <SheetTitle>Tài khoản của bạn</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
-                <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
                   <Avatar className="h-11 w-11">
                     <AvatarImage
                       src={user.avatarUrl ?? undefined}

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   AdminConsoleClient,
   type AdminInviteCodeItem,
+  type AdminStudyAudioItem,
   type AdminTeacherRequestItem,
 } from "@/components/admin/admin-console-client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,7 @@ async function AdminConsoleLoader() {
     redirect("/learn");
   }
 
-  const [requestsRes, codesRes] = await Promise.all([
+  const [requestsRes, codesRes, audioRes] = await Promise.all([
     supabase
       .from("teacher_requests")
       .select(
@@ -37,6 +38,13 @@ async function AdminConsoleLoader() {
       .select(
         "id, code, note, max_uses, used_count, expires_at, is_active, created_at"
       )
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("study_audio_presets")
+      .select(
+        "id, title, provider, source_url, embed_url, mood_tag, sort_order, is_active, created_at"
+      )
+      .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false }),
   ]);
 
@@ -101,8 +109,36 @@ async function AdminConsoleLoader() {
     })
   );
 
+  const audioMigrationMissing = Boolean(
+    audioRes.error &&
+      (audioRes.error.code === "42P01" ||
+        audioRes.error.message.includes("study_audio_presets"))
+  );
+
+  const audioPresets: AdminStudyAudioItem[] = (audioRes.data ?? []).map(
+    (item) => ({
+      id: item.id,
+      title: item.title,
+      provider:
+        item.provider === "spotify" || item.provider === "soundcloud"
+          ? item.provider
+          : "youtube",
+      source_url: item.source_url,
+      embed_url: item.embed_url,
+      mood_tag: item.mood_tag,
+      sort_order: item.sort_order,
+      is_active: item.is_active,
+      created_at: item.created_at,
+    })
+  );
+
   return (
-    <AdminConsoleClient requests={requests} inviteCodes={inviteCodes} />
+    <AdminConsoleClient
+      requests={requests}
+      inviteCodes={inviteCodes}
+      audioPresets={audioPresets}
+      audioMigrationMissing={audioMigrationMissing}
+    />
   );
 }
 

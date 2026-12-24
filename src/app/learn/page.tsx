@@ -11,7 +11,10 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
+import type { SubjectType } from "@/lib/schemas/contracts";
 import { JoinClassInput } from "@/components/learn/join-class-input";
+import { PixelFlag } from "@/components/shared/pixel-flag";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -41,6 +44,7 @@ interface LearnActiveClassroom {
   classroomId: string;
   name: string;
   courseTitle: string;
+  subjectType: SubjectType;
   levelTag: string | null;
   workspaceName: string;
   pct: number;
@@ -75,7 +79,7 @@ async function getLearnHomeData(): Promise<LearnHomeData> {
     supabase
       .from("enrollments")
       .select(
-        "id, classroom_id, status, joined_at, classrooms ( id, name, course_id, courses ( title, level_tag ), workspaces ( name ) )"
+        "id, classroom_id, status, joined_at, classrooms ( id, name, course_id, courses ( title, level_tag, subject_type ), workspaces ( name ) )"
       )
       .eq("student_id", user.id)
       .in("status", ["active", "pending"])
@@ -221,6 +225,7 @@ async function getLearnHomeData(): Promise<LearnHomeData> {
         classroomId: row.classroom_id,
         name: cls.name,
         courseTitle: course?.title ?? "Khóa học",
+        subjectType: course?.subject_type ?? "japanese",
         levelTag: course?.level_tag ?? null,
         workspaceName: ws?.name ?? "Giáo viên",
         pct: progressByClass[row.classroom_id] ?? 0,
@@ -263,14 +268,14 @@ async function LearnHomeLoader() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Lớp học của tôi
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Theo dõi lộ trình học tập, bài tập cần nộp và tiến độ từng tuần.
           </p>
         </div>
-        <Badge className="w-fit bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 text-sm font-semibold">
+        <Badge className="w-fit bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-3 py-1.5 text-sm font-semibold tabular-nums">
           <Flame className="mr-1.5 h-4 w-4 text-amber-500" />
           Chuỗi học: {data.currentStreak} ngày liên tiếp
         </Badge>
@@ -282,14 +287,18 @@ async function LearnHomeLoader() {
           {data.activeClassrooms.map((cls) => (
             <Card
               key={cls.enrollmentId}
-              className="bg-white border-slate-200 shadow-xs hover:border-emerald-300 hover:shadow-sm transition-all flex flex-col"
+              className="bg-card/95 backdrop-blur-xs border-border shadow-xs hover:border-primary/50 hover:shadow-sm transition-all flex flex-col"
             >
               <CardHeader className="space-y-1.5 pb-3">
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                    <PixelFlag subject={cls.subjectType} size="sm" />
+                    {SUBJECT_PRESETS[cls.subjectType]?.label ?? cls.subjectType}
+                  </span>
                   {cls.levelTag && (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                      className="border-primary/30 bg-accent text-accent-foreground"
                     >
                       {cls.levelTag}
                     </Badge>
@@ -307,33 +316,35 @@ async function LearnHomeLoader() {
                     </Badge>
                   )}
                 </div>
-                <CardTitle className="text-lg font-semibold text-slate-900">
+                <CardTitle className="text-lg font-semibold text-foreground">
                   {cls.name}
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-xs text-muted-foreground">
                   {cls.courseTitle} • {cls.workspaceName}
                 </CardDescription>
               </CardHeader>
 
               <CardContent className="pt-0 pb-4 flex-1 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Tiến độ bài đã mở</span>
-                  <span className="font-bold text-emerald-700">{cls.pct}%</span>
+                  <span className="text-muted-foreground">Tiến độ bài đã mở</span>
+                  <span className="font-bold text-primary tabular-nums">
+                    {cls.pct}%
+                  </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-600 transition-all"
+                    className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${cls.pct}%` }}
                   />
                 </div>
               </CardContent>
 
-              <CardFooter className="border-t border-slate-100 pt-3">
+              <CardFooter className="border-t border-border pt-3">
                 <Link
                   href={`/learn/classrooms/${cls.classroomId}`}
                   className={cn(
                     buttonVariants(),
-                    "w-full min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+                    "w-full min-h-11 bg-primary text-primary-foreground hover:opacity-95"
                   )}
                 >
                   Vào lộ trình học
@@ -348,19 +359,19 @@ async function LearnHomeLoader() {
       {/* Pending Classrooms */}
       {data.pendingClassrooms.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             Lớp đang chờ giáo viên duyệt
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {data.pendingClassrooms.map((cls) => (
               <Card
                 key={cls.enrollmentId}
-                className="bg-amber-50/50 border-amber-200 shadow-xs"
+                className="bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 shadow-xs"
               >
                 <CardContent className="p-4 flex items-center justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-slate-900">{cls.name}</p>
-                    <p className="text-xs text-slate-600">
+                    <p className="font-semibold text-foreground">{cls.name}</p>
+                    <p className="text-xs text-muted-foreground">
                       Gửi yêu cầu lúc{" "}
                       {new Date(cls.joinedAt).toLocaleDateString("vi-VN")}
                     </p>
@@ -377,18 +388,18 @@ async function LearnHomeLoader() {
       )}
 
       {/* Join another class card */}
-      <Card className="border-dashed border-slate-300 bg-white">
+      <Card className="border-dashed border-border bg-card/90 backdrop-blur-xs">
         <CardContent className="flex flex-col items-center justify-center py-8 px-4 text-center space-y-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-primary">
             <GraduationCap className="h-6 w-6" />
           </span>
           <div className="space-y-1 max-w-md">
-            <p className="text-base font-semibold text-slate-900">
+            <p className="text-base font-semibold text-foreground">
               {data.activeClassrooms.length === 0
                 ? "Bạn chưa tham gia lớp học nào"
                 : "Tham gia thêm lớp học mới"}
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Nhập mã mời do giáo viên gửi qua Zalo để gửi yêu cầu vào lớp.
             </p>
           </div>

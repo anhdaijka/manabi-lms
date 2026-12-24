@@ -57,7 +57,7 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
   ): Promise<string> {
     if (safeRedirect) return safeRedirect;
     try {
-      const [profileRes, membershipRes, enrollmentRes] = await Promise.all([
+      const [profileRes, membershipRes, enrollmentRes, adminRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("default_portal")
@@ -71,12 +71,16 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
           .from("enrollments")
           .select("id", { count: "exact", head: true })
           .eq("student_id", userId),
+        supabase.rpc("is_platform_admin"),
       ]);
 
       const hasWorkspace = (membershipRes.count ?? 0) > 0;
       const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
+      const isPlatformAdmin = !adminRes.error && adminRes.data === true;
 
-      if (!hasWorkspace && !hasEnrollment) return "/learn";
+      if (!hasWorkspace && !hasEnrollment) {
+        return isPlatformAdmin ? "/admin" : "/learn";
+      }
       if (hasWorkspace && !hasEnrollment) return "/studio";
       if (!hasWorkspace && hasEnrollment) return "/learn";
       return profileRes.data?.default_portal === "studio" ? "/studio" : "/learn";
