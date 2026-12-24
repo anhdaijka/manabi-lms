@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -719,7 +720,7 @@ function QuizPlayerInner({
 
         {/* Single Choice */}
         {q.type === "single_choice" && Array.isArray(q.options_json) && (
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1 gap-2.5">
             {(q.options_json as Array<{ id: string; text: string }>).map(
               (opt, idx) => {
                 const selected = val === opt.id;
@@ -728,27 +729,35 @@ function QuizPlayerInner({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setAnswer(q.id, opt.id)}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all min-h-11",
+                      "flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition-all min-h-12 cursor-pointer",
                       selected
-                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-950 ring-1 ring-emerald-500"
-                        : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
+                        ? "clay-selected font-semibold text-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary/45 hover:bg-muted/60"
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase",
-                        selected
-                          ? "bg-emerald-600 text-white"
-                          : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {letter}
-                    </span>
-                    <span className="leading-[2.3]">
-                      <FuriganaText text={opt.text} />
-                    </span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold uppercase transition-colors",
+                          selected
+                            ? "bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
+                            : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        {letter}
+                      </span>
+                      <span className="leading-[2.3]">
+                        <FuriganaText text={opt.text} />
+                      </span>
+                    </div>
+                    {selected && (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      </span>
+                    )}
                   </button>
                 );
               }
@@ -758,7 +767,7 @@ function QuizPlayerInner({
 
         {/* Multi Choice */}
         {q.type === "multi_choice" && Array.isArray(q.options_json) && (
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1 gap-2.5">
             {(q.options_json as Array<{ id: string; text: string }>).map(
               (opt) => {
                 const selectedArr = Array.isArray(val) ? val : [];
@@ -767,6 +776,7 @@ function QuizPlayerInner({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() =>
                       setAnswer(
                         q.id,
@@ -776,21 +786,21 @@ function QuizPlayerInner({
                       )
                     }
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all min-h-11",
+                      "flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all min-h-12 cursor-pointer",
                       selected
-                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-950"
-                        : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
+                        ? "clay-selected font-semibold text-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary/45 hover:bg-muted/60"
                     )}
                   >
                     <span
                       className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold",
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold transition-colors",
                         selected
-                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-card"
                       )}
                     >
-                      {selected ? "✓" : ""}
+                      {selected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </span>
                     <span className="leading-[2.3]">
                       <FuriganaText text={opt.text} />
@@ -814,16 +824,18 @@ function QuizPlayerInner({
                 <button
                   key={String(item.value)}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setAnswer(q.id, item.value)}
                   className={cn(
-                    "min-h-12 rounded-xl border font-semibold text-sm sm:text-base transition-all",
+                    "min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl border-2 font-bold text-sm sm:text-base transition-all cursor-pointer",
                     selected
                       ? item.value
-                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                        : "border-rose-500 bg-rose-500/10 text-rose-800 dark:text-rose-300"
-                      : "border-border bg-card text-foreground/90 hover:bg-muted/70"
+                        ? "border-emerald-500 bg-emerald-600 text-white ring-4 ring-emerald-500/30 shadow-md"
+                        : "border-rose-500 bg-rose-600 text-white ring-4 ring-rose-500/30 shadow-md"
+                      : "border-border bg-card text-foreground hover:border-primary/45 hover:bg-muted/70"
                   )}
                 >
+                  {selected && <Check className="h-4 w-4 stroke-[3]" />}
                   {item.label}
                 </button>
               );
@@ -876,11 +888,11 @@ function QuizPlayerInner({
                           );
                         }}
                         className={cn(
-                          "min-h-13 rounded-xl border-2 border-dashed px-3 py-2 text-sm flex flex-col items-center justify-center gap-0.5 transition-colors leading-[2.2]",
+                          "min-h-13 rounded-2xl border-2 border-dashed px-3 py-2 text-sm flex flex-col items-center justify-center gap-0.5 transition-all leading-[2.2]",
                           pickedId
-                            ? "border-solid border-emerald-500 bg-emerald-500/10 text-emerald-950"
+                            ? "border-solid border-primary bg-primary text-primary-foreground font-bold shadow-(--clay-shadow-primary) cursor-pointer"
                             : isStar
-                              ? "border-amber-400 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                              ? "border-amber-400 bg-amber-500/12 text-amber-700 dark:text-amber-300"
                               : "border-border bg-muted/50 text-muted-foreground/80"
                         )}
                       >
@@ -909,10 +921,10 @@ function QuizPlayerInner({
                           setAnswer(q.id, [...selectedIds, item.id])
                         }
                         className={cn(
-                          "min-h-11 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors leading-[2.2]",
+                          "min-h-11 rounded-xl border-2 px-3.5 py-2 text-sm font-semibold transition-all leading-[2.2]",
                           used
-                            ? "border-border/70 bg-muted text-slate-300 cursor-not-allowed"
-                            : "border-border bg-card text-foreground hover:border-emerald-400 hover:bg-emerald-500/15"
+                            ? "border-dashed border-border/70 bg-muted/40 text-muted-foreground/40 line-through cursor-not-allowed"
+                            : "border-border bg-card text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer"
                         )}
                       >
                         <FuriganaText text={item.text} />
@@ -986,12 +998,12 @@ function QuizPlayerInner({
                               }
                             }}
                             className={cn(
-                              "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2]",
+                              "flex-1 min-h-12 rounded-2xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2] cursor-pointer",
                               isActive
-                                ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
+                                ? "border-primary bg-primary text-primary-foreground ring-4 ring-primary/35 shadow-(--clay-shadow-primary) font-bold"
                                 : style
                                   ? style.cardClass
-                                  : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
+                                  : "border-border bg-card text-foreground hover:border-primary/45 hover:bg-muted/70"
                             )}
                           >
                             <span className="min-w-0 break-words">
@@ -1078,12 +1090,12 @@ function QuizPlayerInner({
                               }
                             }}
                             className={cn(
-                              "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2]",
+                              "flex-1 min-h-12 rounded-2xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2] cursor-pointer",
                               isActive
-                                ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
+                                ? "border-primary bg-primary text-primary-foreground ring-4 ring-primary/35 shadow-(--clay-shadow-primary) font-bold"
                                 : style
                                   ? style.cardClass
-                                  : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
+                                  : "border-border bg-card text-foreground hover:border-primary/45 hover:bg-muted/70"
                             )}
                           >
                             <span className="min-w-0 break-words">

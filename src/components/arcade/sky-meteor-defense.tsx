@@ -95,6 +95,7 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
     petStage,
     activePetAccessory,
     awardXp,
+    triggerPetReaction,
     dailyGameXpUsed,
     dailyGameXpCap,
   } = useStudyAtmosphere();
@@ -719,6 +720,7 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
       destroyMeteor(lockedMeteor.uid);
     } else {
       ambientEngine.playGameFx("miss");
+      triggerPetReaction("dizzy", 1400);
       setCombo(0);
       setShakeError(true);
       window.setTimeout(() => {
@@ -745,6 +747,7 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
       destroyMeteor(lockedMeteor.uid);
     } else {
       ambientEngine.playGameFx("miss");
+      triggerPetReaction("dizzy", 1400);
       setShakeError(true);
       window.setTimeout(() => setShakeError(false), 360);
     }
@@ -792,7 +795,7 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
   return (
     <div className="space-y-4">
       {/* Top Game HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+      <div className="clay-card flex flex-wrap items-center justify-between gap-3 p-3.5">
         <div className="flex items-center gap-2.5">
           <Button
             type="button"
@@ -805,11 +808,11 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
             Rời trận
           </Button>
           <div>
-            <p className="text-sm font-bold text-foreground">
+            <p className="font-heading text-sm font-extrabold text-foreground">
               Phòng Thủ Sao Băng
             </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              Mục tiêu: {destroyedCount}/{TOTAL_METEORS_TO_WIN} sao băng
+            <p className="text-xs font-mono text-muted-foreground tabular-nums">
+              {destroyedCount}/{TOTAL_METEORS_TO_WIN} sao băng
             </p>
           </div>
         </div>
@@ -958,8 +961,8 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
       {/* Bottom Interactive Rune Assembly & Ultimate Control Bar */}
       <div
         className={cn(
-          "rounded-2xl border border-border bg-card p-4 shadow-sm transition-transform",
-          shakeError && "border-rose-500 translate-x-1"
+          "clay-card p-4 transition-transform",
+          shakeError && "border-rose-500 ring-4 ring-rose-500/30 translate-x-1"
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
@@ -1035,9 +1038,9 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
         {activeChallenge && gameState === "playing" && (
           <div className="mt-3 space-y-3">
             {/* Assembled Slots */}
-            <div className="flex flex-wrap items-center gap-2 min-h-11 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2">
-              <span className="text-xs font-medium text-muted-foreground mr-1">
-                Cổ ngữ đã ghép:
+            <div className="clay-inset flex flex-wrap items-center gap-2 min-h-12 rounded-2xl px-3.5 py-2.5">
+              <span className="text-xs font-bold text-muted-foreground mr-1">
+                Đã ghép:
               </span>
               {activeChallenge.correctTokens.map((_, slotIdx) => {
                 const chosenId = selectedTileIds[slotIdx];
@@ -1051,10 +1054,10 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
                     disabled={!tile}
                     onClick={() => tile && handleRuneTap(tile.id)}
                     className={cn(
-                      "min-w-10 h-9 rounded-lg px-2.5 text-sm font-bold transition-colors border",
+                      "min-w-11 h-10 rounded-xl px-3 text-sm font-extrabold transition-all border-2",
                       tile
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                        : "border-border bg-background/60 text-muted-foreground/40"
+                        ? "border-primary bg-primary text-primary-foreground shadow-(--clay-shadow-primary) ring-2 ring-primary/30 cursor-pointer hover:brightness-110"
+                        : "border-dashed border-border bg-background/70 text-muted-foreground/45"
                     )}
                   >
                     {tile ? tile.text : "·"}
@@ -1072,12 +1075,13 @@ export function SkyMeteorDefense({ pool, onExit }: SkyMeteorDefenseProps) {
                     key={tile.id}
                     type="button"
                     disabled={used}
+                    aria-pressed={used}
                     onClick={() => handleRuneTap(tile.id)}
                     className={cn(
-                      "min-h-11 min-w-12 rounded-xl border-2 px-3.5 py-2 text-sm font-bold transition-all active:scale-95",
+                      "min-h-11 min-w-12 rounded-2xl border-2 px-3.5 py-2 text-sm font-bold transition-all active:scale-95",
                       used
-                        ? "border-border bg-muted/40 text-muted-foreground/40 scale-95"
-                        : "border-border bg-card text-foreground hover:border-primary hover:bg-accent shadow-sm"
+                        ? "border-dashed border-border bg-muted/35 text-muted-foreground/35 scale-95 cursor-not-allowed"
+                        : "clay-btn-soft border-border text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer"
                     )}
                   >
                     {tile.text}

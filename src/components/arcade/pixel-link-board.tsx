@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   ArrowLeft,
+  Check,
   Clock,
   Flame,
   Lightbulb,
@@ -115,6 +116,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
     petStage,
     activePetAccessory,
     awardXp,
+    triggerPetReaction,
     dailyGameXpUsed,
     dailyGameXpCap,
   } = useStudyAtmosphere();
@@ -279,6 +281,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
       }
     } else {
       ambientEngine.playGameFx("miss");
+      triggerPetReaction("dizzy", 1400);
       setCombo(0);
       setComboBar(0);
       setWrongPair([first.uid, tile.uid]);
@@ -331,7 +334,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
   return (
     <div className="space-y-4">
       {/* Top HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+      <div className="clay-card flex flex-wrap items-center justify-between gap-3 p-3.5">
         <div className="flex items-center gap-2.5">
           <Button
             type="button"
@@ -344,11 +347,11 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
             Rời bàn cờ
           </Button>
           <div>
-            <p className="text-sm font-bold text-foreground">
+            <p className="font-heading text-sm font-extrabold text-foreground">
               Nối Mạch Cổ Ngữ · Vòng {round}/2
             </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              Đã nối: {matchedPairs}/{totalPairs} cặp · Chọn 2 thẻ khớp nhau để phát sáng
+            <p className="text-xs font-mono text-muted-foreground tabular-nums">
+              {matchedPairs}/{totalPairs} cặp
             </p>
           </div>
         </div>
@@ -367,7 +370,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
             className="gap-1 font-mono text-xs tabular-nums px-2.5 py-1"
           >
             <Flame className="h-3.5 w-3.5 text-amber-500" />
-            Combo x{Math.max(1, combo)}
+            x{Math.max(1, combo)}
           </Badge>
 
           <Badge className="gap-1 font-mono text-xs tabular-nums px-2.5 py-1">
@@ -378,7 +381,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
       </div>
 
       {/* Combo Bar + Power-Ups Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
+      <div className="clay-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3 flex-1 min-w-[200px]">
           <PixelPet
             petId={selectedPetId}
@@ -389,12 +392,10 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
           />
           <div className="flex-1">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="font-semibold text-foreground">
-                Thanh Liên Kích ({activeMascot.name})
+              <span className="font-bold text-foreground">
+                Liên kích ({activeMascot.name})
               </span>
-              <span className="text-muted-foreground">
-                Combo x4 tặng +1 Đóng băng
-              </span>
+              <span className="text-muted-foreground">x4 → +1 Đóng băng</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -435,7 +436,7 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
       <div
         ref={boardRef}
         className={cn(
-          "relative rounded-2xl border border-border bg-card/90 p-4 sm:p-5 shadow-md transition-colors",
+          "clay-card relative p-4 sm:p-5 transition-colors",
           frozenLeft > 0 && "border-sky-400 ring-2 ring-sky-400/25"
         )}
       >
@@ -462,45 +463,55 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
                   tileRefs.current[tile.uid] = el;
                 }}
                 type="button"
+                aria-pressed={isSelected}
                 disabled={tile.matched}
                 onClick={() => handleTileClick(tile)}
                 className={cn(
-                  "relative flex min-h-[88px] flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all duration-200 select-none",
+                  "relative flex min-h-[92px] flex-col items-center justify-center rounded-2xl border-2 p-3 text-center transition-all duration-150 select-none cursor-pointer",
                   tile.matched
                     ? "scale-90 opacity-15 border-transparent bg-muted pointer-events-none"
                     : isWrong
-                      ? "border-rose-500 bg-rose-500/15 animate-pulse"
+                      ? "border-rose-500 bg-rose-500 text-white ring-4 ring-rose-500/35 animate-pulse"
                       : isSelected
-                        ? "border-primary bg-accent scale-[1.03] shadow-md ring-2 ring-primary/30"
+                        ? "border-primary bg-primary text-primary-foreground scale-[1.04] shadow-(--clay-shadow-primary) ring-4 ring-primary/35"
                         : isHinted
-                          ? "border-amber-400 bg-amber-400/15 ring-2 ring-amber-400/40 animate-pulse"
+                          ? "border-amber-400 bg-amber-400/25 text-foreground ring-4 ring-amber-400/40 animate-pulse"
                           : isUncharted
-                            ? "border-amber-400/70 bg-amber-500/5 hover:border-amber-400 hover:bg-amber-500/10"
+                            ? "border-amber-400/80 bg-amber-500/10 text-foreground hover:border-amber-400 hover:bg-amber-500/20"
                             : tile.side === "term"
-                              ? "border-border bg-card hover:border-primary/60 hover:bg-muted/60"
-                              : "border-border bg-muted/35 hover:border-primary/60 hover:bg-muted/70"
+                              ? "border-border bg-card text-foreground hover:border-primary/60 hover:bg-muted/60"
+                              : "border-border bg-muted/45 text-foreground hover:border-primary/60 hover:bg-muted/80"
                 )}
               >
                 <span
                   className={cn(
-                    "absolute top-1.5 left-2 text-[10px] font-bold uppercase tracking-wider",
-                    tile.side === "term"
-                      ? "text-primary/80"
-                      : "text-muted-foreground/80"
+                    "absolute top-2 left-2.5 text-[10px] font-extrabold uppercase tracking-wider",
+                    isSelected || isWrong
+                      ? "text-white/85"
+                      : tile.side === "term"
+                        ? "text-primary"
+                        : "text-muted-foreground"
                   )}
                 >
                   {tile.side === "term" ? "Từ" : "Nghĩa"}
                 </span>
 
-                {isUncharted && !tile.matched && (
-                  <span className="absolute top-1.5 right-2 rounded bg-amber-400/90 px-1 py-0.5 text-[9px] font-extrabold text-slate-950">
+                {isSelected && !tile.matched && (
+                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-primary shadow-sm">
+                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                  </span>
+                )}
+
+                {!isSelected && isUncharted && !tile.matched && (
+                  <span className="absolute top-1.5 right-2 rounded-md bg-amber-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">
                     x1.8
                   </span>
                 )}
 
                 <span
                   className={cn(
-                    "font-bold leading-snug text-foreground line-clamp-2",
+                    "font-bold leading-snug line-clamp-2",
+                    isSelected || isWrong ? "text-white" : "text-foreground",
                     tile.side === "term" ? "text-base sm:text-lg" : "text-xs sm:text-sm"
                   )}
                 >
@@ -508,7 +519,14 @@ export function PixelLinkBoard({ pool, onExit }: PixelLinkBoardProps) {
                 </span>
 
                 {tile.secondaryText && tile.side === "match" && (
-                  <span className="mt-1 text-[11px] font-medium text-muted-foreground line-clamp-1">
+                  <span
+                    className={cn(
+                      "mt-1 text-[11px] font-medium line-clamp-1",
+                      isSelected || isWrong
+                        ? "text-white/85"
+                        : "text-muted-foreground"
+                    )}
+                  >
                     {tile.secondaryText}
                   </span>
                 )}

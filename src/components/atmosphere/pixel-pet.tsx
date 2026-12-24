@@ -13,7 +13,8 @@ export type PetAnimState =
   | "study"
   | "sleep"
   | "celebrate"
-  | "dizzy";
+  | "dizzy"
+  | "drag";
 
 interface PixelPetProps {
   petId?: MascotId;
@@ -35,13 +36,13 @@ const ANIM_CLASS_MAP: Record<PetAnimState, string> = {
   sleep: "animate-pet-sleep",
   celebrate: "animate-pet-celebrate",
   dizzy: "animate-pet-dizzy",
+  drag: "animate-pet-drag",
 };
 
 /**
- * Crisp 16x16 multi-frame Codex-style animated pixel-art renderer for all 6
- * collectible ManabiLMS Mascots: Mochi, Kitsune, Koro, Hoot, Bao, Sora.
- * Supports natural eye blinking, 2-frame walk stride, waving paw, study book,
- * sleeping Zzz, joyful celebration stars/hearts, and dizzy stars.
+ * Unified 16x16 multi-frame Codex-style animated pixel-art renderer for all 6
+ * ManabiLMS mascots (Mochi, Kitsune, Koro, Hoot, Bao, Sora) across 8 states:
+ * idle, walk, wave, study, sleep, celebrate, dizzy, and drag (dangling/flying).
  */
 export function PixelPet({
   petId = "mochi",
@@ -58,7 +59,7 @@ export function PixelPet({
   const resolvedState: PetAnimState =
     animState ?? (excited ? "celebrate" : "idle");
 
-  // 2-frame sprite clock for walk paws, wave paw, tail wag & particle phases
+  // 2-frame sprite clock for paws, wings, tails, ears & kinetic overlays
   const [frame, setFrame] = useState<0 | 1>(0);
   // Natural periodic eye blink during idle / walk / study
   const [blinking, setBlinking] = useState(false);
@@ -66,15 +67,17 @@ export function PixelPet({
   useEffect(() => {
     if (!animated) return;
     const intervalMs =
-      resolvedState === "walk"
-        ? 220
-        : resolvedState === "wave" ||
-            resolvedState === "celebrate" ||
-            resolvedState === "dizzy"
-          ? 260
-          : resolvedState === "sleep"
-            ? 850
-            : 650;
+      resolvedState === "drag"
+        ? 160
+        : resolvedState === "walk"
+          ? 210
+          : resolvedState === "wave" ||
+              resolvedState === "celebrate" ||
+              resolvedState === "dizzy"
+            ? 240
+            : resolvedState === "sleep"
+              ? 850
+              : 580;
     const id = window.setInterval(() => {
       setFrame((prev) => (prev === 0 ? 1 : 0));
     }, intervalMs);
@@ -88,7 +91,8 @@ export function PixelPet({
       resolvedState === "sleep" ||
       resolvedState === "celebrate" ||
       resolvedState === "wave" ||
-      resolvedState === "dizzy"
+      resolvedState === "dizzy" ||
+      resolvedState === "drag"
     ) {
       return;
     }
@@ -98,7 +102,7 @@ export function PixelPet({
       blinkTimeout = window.setTimeout(() => {
         setBlinking(false);
       }, 170);
-    }, 3900);
+    }, 3600);
     return () => {
       window.clearInterval(schedule);
       if (blinkTimeout) window.clearTimeout(blinkTimeout);
@@ -108,8 +112,15 @@ export function PixelPet({
   const isHappyEyes =
     resolvedState === "celebrate" || resolvedState === "wave";
   const isClosedEyes =
-    resolvedState === "sleep" || (blinking && resolvedState !== "dizzy");
+    resolvedState === "sleep" ||
+    (blinking && resolvedState !== "dizzy" && resolvedState !== "drag");
   const isDizzy = resolvedState === "dizzy";
+  const isDragging = resolvedState === "drag";
+  const isActiveMove =
+    resolvedState === "walk" ||
+    resolvedState === "celebrate" ||
+    resolvedState === "wave" ||
+    resolvedState === "drag";
 
   function renderAccessory() {
     if (stage === 1 || accessory === "none") return null;
@@ -184,7 +195,6 @@ export function PixelPet({
   function renderEvolutionOverlays() {
     return (
       <g>
-        {/* Stage 3+: Scholar reading glasses */}
         {stage >= 3 && accessory !== "shades" && (
           <g>
             <rect
@@ -209,7 +219,6 @@ export function PixelPet({
           </g>
         )}
 
-        {/* Stage 4+: Scholar ribbon badge */}
         {stage >= 4 && (
           <g>
             <rect x="6" y="12" width="4" height="2" fill="#059669" />
@@ -217,7 +226,6 @@ export function PixelPet({
           </g>
         )}
 
-        {/* Stage 5: Master golden aura sparkles */}
         {stage === 5 && (
           <g>
             <rect
@@ -292,6 +300,17 @@ export function PixelPet({
         </g>
       );
     }
+    if (isDragging) {
+      // Wide surprised eyes when picked up
+      return (
+        <g>
+          <rect x="4.5" y={y} width="2" height="2" fill={baseColor} />
+          <rect x="9.5" y={y} width="2" height="2" fill={baseColor} />
+          <rect x="5" y={y} width="1" height="1" fill="#FFFFFF" />
+          <rect x="10" y={y} width="1" height="1" fill="#FFFFFF" />
+        </g>
+      );
+    }
     return (
       <g>
         <rect x="5" y={y} width="1.5" height="2" fill={baseColor} />
@@ -306,7 +325,7 @@ export function PixelPet({
     );
   }
 
-  /** Kinetic Codex state overlays: walking paws, waving paw, study book, Zzz, stars & hearts */
+  /** Kinetic Codex state overlays: paws, wave, study book, Zzz, hearts, dizzy stars, drag motion lines */
   function renderKineticOverlays() {
     if (stage === 1) return null;
     const pawFill = mascot.accentHex;
@@ -314,7 +333,7 @@ export function PixelPet({
 
     return (
       <g>
-        {/* Walk cycle: alternating 2-frame feet + tiny dust puff */}
+        {/* Walk cycle: alternating 2-frame stride + dust puff */}
         {resolvedState === "walk" && (
           <g>
             <rect
@@ -338,6 +357,42 @@ export function PixelPet({
               height="1"
               fill="#CBD5E1"
               opacity="0.85"
+            />
+          </g>
+        )}
+
+        {/* Drag state: kicking paws + floating wind/sparkle cues */}
+        {isDragging && (
+          <g>
+            <rect
+              x={frame === 0 ? "4" : "5"}
+              y={frame === 0 ? "14" : "15"}
+              width="2"
+              height="1.5"
+              fill={pawFill}
+            />
+            <rect
+              x={frame === 0 ? "10" : "9"}
+              y={frame === 0 ? "15" : "14"}
+              width="2"
+              height="1.5"
+              fill={pawFill}
+            />
+            <rect
+              x="1"
+              y={frame === 0 ? "5" : "6"}
+              width="1"
+              height="2"
+              fill="#38BDF8"
+              opacity="0.8"
+            />
+            <rect
+              x="14"
+              y={frame === 0 ? "6" : "5"}
+              width="1"
+              height="2"
+              fill="#38BDF8"
+              opacity="0.8"
             />
           </g>
         )}
@@ -427,7 +482,7 @@ export function PixelPet({
           </g>
         )}
 
-        {/* Celebrate state: joyful raised paws + pixel heart & star */}
+        {/* Celebrate state: joyful heart & star */}
         {resolvedState === "celebrate" && (
           <g>
             <rect
@@ -508,70 +563,105 @@ export function PixelPet({
     }
 
     const tailShift = frame === 1 ? -1 : 0;
+    const earTwitch = frame === 1 && (isActiveMove || resolvedState === "idle") ? -1 : 0;
 
     switch (petId) {
       case "kitsune":
         return (
           <g>
-            <rect x="3" y="2" width="2" height="3" fill="#EA580C" />
-            <rect x="11" y="2" width="2" height="3" fill="#EA580C" />
-            <rect x="4" y="3" width="1" height="2" fill="#FFF7ED" />
+            {/* Pointed fox ears with lively flick */}
+            <rect x="3" y={2 + (earTwitch < 0 ? 1 : 0)} width="2" height="3" fill="#EA580C" />
+            <rect x="11" y={2 + (frame === 0 && isActiveMove ? 1 : 0)} width="2" height="3" fill="#EA580C" />
+            <rect x="4" y={3 + (earTwitch < 0 ? 1 : 0)} width="1" height="2" fill="#FFF7ED" />
             <rect x="11" y="3" width="1" height="2" fill="#FFF7ED" />
+            {/* Head & fox forehead crest */}
             <rect x="3" y="5" width="10" height="5" fill="#F97316" />
             <rect x="4" y="4" width="8" height="1" fill="#EA580C" />
             <rect x="3" y="9" width="10" height="2" fill="#FFF7ED" />
             <rect x="7" y="5" width="2" height="1" fill="#DC2626" />
             {renderEyes("#1E293B", "#FFFFFF", 7)}
             <rect x="7" y="9" width="2" height="1" fill="#1E293B" />
+            {/* Body */}
             <rect x="4" y="11" width="8" height="4" fill="#F97316" />
             <rect x="6" y="11" width="4" height="3" fill="#FFF7ED" />
+            {/* Sweeping fluffy fox tail */}
             <rect
-              x="12"
+              x={isDragging ? "12" : "12"}
               y={10 + tailShift}
-              width="3"
+              width={isDragging ? "4" : "3"}
               height="3"
               fill="#EA580C"
             />
             <rect
-              x="13"
+              x={isDragging ? "14" : "13"}
               y={9 + tailShift}
               width="2"
               height="2"
               fill="#FFFFFF"
             />
+            {/* Signature floating Kitsune foxfire wisps */}
+            {resolvedState !== "sleep" && (
+              <>
+                <rect
+                  x={frame === 0 ? "1" : "0.5"}
+                  y={frame === 0 ? "6" : "5"}
+                  width="1.5"
+                  height="1.5"
+                  fill="#FACC15"
+                />
+                <rect
+                  x={frame === 0 ? "1" : "1.5"}
+                  y={frame === 0 ? "5" : "4"}
+                  width="1"
+                  height="1"
+                  fill="#FB923C"
+                />
+              </>
+            )}
           </g>
         );
 
       case "koro":
         return (
           <g>
-            <rect x="3" y="3" width="2" height="2" fill="#D97706" />
-            <rect x="11" y="3" width="2" height="2" fill="#D97706" />
+            {/* Bouncy Shiba ears */}
+            <rect x="3" y={3 + (isActiveMove && frame === 1 ? -1 : 0)} width="2" height="2" fill="#D97706" />
+            <rect x="11" y={3 + (isActiveMove && frame === 0 ? -1 : 0)} width="2" height="2" fill="#D97706" />
+            {/* Head & cute white eyebrows */}
             <rect x="3" y="5" width="10" height="6" fill="#F59E0B" />
             <rect x="4" y="4" width="8" height="1" fill="#F59E0B" />
-            <rect x="5" y="6" width="1" height="1" fill="#FFFBEB" />
-            <rect x="10" y="6" width="1" height="1" fill="#FFFBEB" />
+            <rect x="5" y={frame === 1 ? "5.6" : "6"} width="1" height="1" fill="#FFFBEB" />
+            <rect x="10" y={frame === 1 ? "5.6" : "6"} width="1" height="1" fill="#FFFBEB" />
             <rect x="4" y="8" width="8" height="3" fill="#FFFBEB" />
             {renderEyes("#1E293B", "#FFFFFF", 7)}
             <rect x="7" y="8" width="2" height="1" fill="#1E293B" />
+            {/* Animated happy panting Shiba tongue */}
             <rect
               x="7"
               y="9"
               width="2"
-              height={resolvedState === "sleep" ? "1" : "2"}
+              height={
+                resolvedState === "sleep"
+                  ? "0.8"
+                  : frame === 1
+                    ? "2.2"
+                    : "1.4"
+              }
               fill="#FB7185"
             />
+            {/* Body */}
             <rect x="4" y="11" width="8" height="4" fill="#F59E0B" />
             <rect x="6" y="11" width="4" height="4" fill="#FFFBEB" />
+            {/* Rapidly wagging Shiba curled tail */}
             <rect
-              x="12"
+              x={frame === 0 ? "12" : "13"}
               y={11 + tailShift}
               width="2"
               height="2"
               fill="#D97706"
             />
             <rect
-              x="13"
+              x={frame === 0 ? "13" : "14"}
               y={10 + tailShift}
               width="2"
               height="1"
@@ -580,43 +670,58 @@ export function PixelPet({
           </g>
         );
 
-      case "hoot":
+      case "hoot": {
+        const wingsFlap =
+          resolvedState === "walk" ||
+          resolvedState === "celebrate" ||
+          resolvedState === "drag";
+        const wingY = wingsFlap ? (frame === 0 ? 6 : 9) : 8;
+        const wingW = wingsFlap && frame === 0 ? 2 : 1;
         return (
           <g>
-            <rect x="3" y="3" width="2" height="2" fill="#78350F" />
-            <rect x="11" y="3" width="2" height="2" fill="#78350F" />
+            {/* Owl ear tufts with subtle head-tilt perk */}
+            <rect x="3" y={3 + (frame === 1 && !wingsFlap ? -0.5 : 0)} width="2" height="2" fill="#78350F" />
+            <rect x="11" y={3 + (frame === 0 && !wingsFlap ? -0.5 : 0)} width="2" height="2" fill="#78350F" />
+            {/* Plump owl body */}
             <rect x="4" y="4" width="8" height="11" fill="#B45309" />
             <rect x="3" y="5" width="10" height="8" fill="#B45309" />
             <rect x="4" y="6" width="8" height="4" fill="#FEF3C7" />
             {renderEyes("#1E293B", "#FFFFFF", 7)}
+            {/* Golden beak */}
             <rect x="7" y="9" width="2" height="1" fill="#F59E0B" />
+            {/* Speckled belly */}
             <rect x="5" y="11" width="6" height="3" fill="#FDE68A" />
             <rect x="6" y="12" width="1" height="1" fill="#92400E" />
             <rect x="9" y="12" width="1" height="1" fill="#92400E" />
+            {/* Animated flapping owl wings! */}
             <rect
-              x="2"
-              y={8 + (resolvedState === "celebrate" ? tailShift : 0)}
-              width="1"
-              height="5"
+              x={wingsFlap && frame === 0 ? "1" : "2"}
+              y={wingY}
+              width={wingW}
+              height={wingsFlap ? "4" : "5"}
               fill="#78350F"
             />
             <rect
-              x="13"
-              y={8 + (resolvedState === "celebrate" ? tailShift : 0)}
-              width="1"
-              height="5"
+              x={wingsFlap && frame === 0 ? "13" : "13"}
+              y={wingY}
+              width={wingW}
+              height={wingsFlap ? "4" : "5"}
               fill="#78350F"
             />
-            <rect x="5" y="15" width="2" height="1" fill="#F59E0B" />
-            <rect x="9" y="15" width="2" height="1" fill="#F59E0B" />
+            {/* Talons */}
+            <rect x="5" y={isDragging && frame === 1 ? "14" : "15"} width="2" height="1" fill="#F59E0B" />
+            <rect x="9" y={isDragging && frame === 0 ? "14" : "15"} width="2" height="1" fill="#F59E0B" />
           </g>
         );
+      }
 
       case "bao":
         return (
           <g>
-            <rect x="3" y="3" width="3" height="2" fill="#1E293B" />
-            <rect x="10" y="3" width="3" height="2" fill="#1E293B" />
+            {/* Wiggling round panda ears */}
+            <rect x="3" y={3 + (frame === 1 && isActiveMove ? -1 : 0)} width="3" height="2" fill="#1E293B" />
+            <rect x="10" y={3 + (frame === 0 && isActiveMove ? -1 : 0)} width="3" height="2" fill="#1E293B" />
+            {/* Panda head */}
             <rect x="3" y="5" width="10" height="6" fill="#F8FAFC" />
             <rect x="4" y="4" width="8" height="1" fill="#F8FAFC" />
             <rect x="4" y="6" width="3" height="3" fill="#1E293B" />
@@ -631,6 +736,16 @@ export function PixelPet({
                 <rect x="5" y="7" width="1" height="1" fill="#FDE047" />
                 <rect x="10" y="7" width="1" height="1" fill="#FDE047" />
               </>
+            ) : isDizzy ? (
+              <>
+                <rect x="5" y="7" width="1" height="1" fill="#FACC15" />
+                <rect x="10" y="8" width="1" height="1" fill="#FACC15" />
+              </>
+            ) : isDragging ? (
+              <>
+                <rect x="5" y="6.8" width="1.5" height="1.5" fill="#FFFFFF" />
+                <rect x="9.5" y="6.8" width="1.5" height="1.5" fill="#FFFFFF" />
+              </>
             ) : (
               <>
                 <rect x="5" y="7" width="1" height="1" fill="#FFFFFF" />
@@ -640,10 +755,24 @@ export function PixelPet({
             <rect x="7" y="9" width="2" height="1" fill="#0F172A" />
             <rect x="4" y="9" width="1" height="1" fill="#FDA4AF" />
             <rect x="11" y="9" width="1" height="1" fill="#FDA4AF" />
+            {/* Roly-poly panda torso + animated paws */}
             <rect x="3" y="11" width="10" height="2" fill="#1E293B" />
             <rect x="5" y="12" width="6" height="3" fill="#F8FAFC" />
-            <rect x="3" y="13" width="2" height="2" fill="#1E293B" />
-            <rect x="11" y="13" width="2" height="2" fill="#1E293B" />
+            <rect
+              x="3"
+              y={isDragging ? (frame === 0 ? "12" : "13.5") : "13"}
+              width="2"
+              height="2"
+              fill="#1E293B"
+            />
+            <rect
+              x="11"
+              y={isDragging ? (frame === 1 ? "12" : "13.5") : "13"}
+              width="2"
+              height="2"
+              fill="#1E293B"
+            />
+            {/* Munching / swaying bamboo leaf */}
             <rect
               x="12"
               y={10 + tailShift}
@@ -658,33 +787,48 @@ export function PixelPet({
               height="1"
               fill="#16A34A"
             />
+            <rect
+              x="14"
+              y={8 + tailShift}
+              width="1"
+              height="1"
+              fill="#4ADE80"
+            />
           </g>
         );
 
-      case "sora":
+      case "sora": {
+        const wingUp = frame === 0 && resolvedState !== "sleep";
         return (
           <g>
+            {/* Golden dragon horns with shimmer */}
             <rect x="4" y="2" width="2" height="2" fill="#FACC15" />
             <rect x="10" y="2" width="2" height="2" fill="#FACC15" />
+            {frame === 1 && (
+              <rect x="4" y="1" width="1" height="1" fill="#FEF08A" />
+            )}
             <rect x="7" y="3" width="2" height="1" fill="#059669" />
+            {/* Emerald dragon head */}
             <rect x="3" y="4" width="10" height="7" fill="#10B981" />
             <rect x="4" y="10" width="8" height="1" fill="#6EE7B7" />
             {renderEyes("#0F172A", "#FEF08A", 7)}
             <rect x="7" y="9" width="2" height="1" fill="#065F46" />
+            {/* Continuous flapping sky-blue wings (hovering!) */}
             <rect
-              x="1"
-              y={8 + tailShift}
-              width="2"
-              height="3"
+              x="0.5"
+              y={wingUp ? "6.5" : "9"}
+              width="2.5"
+              height={wingUp ? "3.5" : "2.5"}
               fill="#38BDF8"
             />
             <rect
               x="13"
-              y={8 + tailShift}
-              width="2"
-              height="3"
+              y={wingUp ? "6.5" : "9"}
+              width="2.5"
+              height={wingUp ? "3.5" : "2.5"}
               fill="#38BDF8"
             />
+            {/* Body & sparkling tail */}
             <rect x="4" y="11" width="8" height="4" fill="#10B981" />
             <rect x="6" y="11" width="4" height="4" fill="#A7F3D0" />
             <rect
@@ -694,17 +838,27 @@ export function PixelPet({
               height="2"
               fill="#059669"
             />
+            {resolvedState !== "sleep" && (
+              <rect
+                x="14.5"
+                y={12 + tailShift}
+                width="1.5"
+                height="1.5"
+                fill={frame === 0 ? "#FDE047" : "#38BDF8"}
+              />
+            )}
           </g>
         );
+      }
 
       case "mochi":
       default:
         return (
           <g>
-            {/* Calico ears (gentle twitch on frame 1 in idle/wave) */}
+            {/* Calico ears with natural twitch */}
             <rect
               x="4"
-              y={resolvedState === "wave" && frame === 1 ? "2" : "3"}
+              y={3 + (earTwitch < 0 ? -1 : 0)}
               width="2"
               height="2"
               fill="#F59E0B"
@@ -712,7 +866,7 @@ export function PixelPet({
             <rect x="10" y="3" width="2" height="2" fill="#F59E0B" />
             <rect
               x="4"
-              y={resolvedState === "wave" && frame === 1 ? "3" : "4"}
+              y={4 + (earTwitch < 0 ? -1 : 0)}
               width="1"
               height="1"
               fill="#FDA4AF"
@@ -722,12 +876,18 @@ export function PixelPet({
             <rect x="3" y="5" width="10" height="6" fill="#FDE68A" />
             <rect x="4" y="4" width="8" height="1" fill="#FDE68A" />
             <rect x="7" y="4" width="2" height="2" fill="#D97706" />
-            {/* Expressive Eyes, blush cheeks & smile */}
+            {/* Eyes, rosy cheeks & mouth */}
             {renderEyes("#1E293B", "#FFFFFF", 7)}
             <rect x="4" y="9" width="1.5" height="1" fill="#FB7185" />
             <rect x="10.5" y="9" width="1.5" height="1" fill="#FB7185" />
-            <rect x="7" y="9" width="2" height="1" fill="#92400E" />
-            {/* Body & wagging tail */}
+            <rect
+              x="7"
+              y="9"
+              width={isDragging ? "1.6" : "2"}
+              height={isDragging ? "1.6" : "1"}
+              fill="#92400E"
+            />
+            {/* Body & wagging calico tail */}
             <rect x="4" y="11" width="8" height="4" fill="#FEF3C7" />
             <rect x="3" y="12" width="1" height="3" fill="#F59E0B" />
             <rect x="12" y="12" width="1" height="3" fill="#F59E0B" />

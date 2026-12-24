@@ -81,6 +81,7 @@ export interface StudyAtmospherePrefs {
   dailyQuestsDate: string;
   completedQuestsToday: DailyQuestId[];
   localHighScores: GameHighScores;
+  petPosition: { x: number; y: number } | null;
 }
 
 const STORAGE_KEY = "manabilms_study_atmosphere_v3";
@@ -112,6 +113,7 @@ const DEFAULT_PREFS: StudyAtmospherePrefs = {
   dailyQuestsDate: "",
   completedQuestsToday: [],
   localHighScores: { defense: 0, boss: 0, link: 0 },
+  petPosition: null,
 };
 
 let cachedRaw: string | null = null;
@@ -224,6 +226,9 @@ interface StudyAtmosphereContextValue {
   ) => void;
   dismissMascotBubble: () => void;
   patMascot: () => void;
+  petPosition: { x: number; y: number } | null;
+  setPetPosition: (pos: { x: number; y: number } | null) => void;
+  resetPetPosition: () => void;
   awardXp: (
     source: XpSourceId,
     xpDelta: number,
@@ -298,45 +303,17 @@ function getServerDetectedVibe(): ResolvedSeasonalVibeId {
   return "spring";
 }
 
-function getRouteKey(
-  pathname: string
-): keyof MascotConfig["routeGreetings"] {
-  if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/register")) {
-    return "home";
-  }
-  if (pathname.startsWith("/admin")) return "admin";
-  if (pathname.startsWith("/studio")) return "studio";
-  if (pathname.startsWith("/learn/arcade")) return "arcade";
-  if (pathname.includes("/lessons/")) return "lesson";
-  return "learn";
-}
-
-function MascotRouteGreeter({
-  quietMode,
-  routeGreetings,
-  showMascotBubble,
-  onRouteState,
+/** Tracks lesson routes silently for the pet's study pose — never spams route bubbles. */
+function RouteLessonTracker({
+  onLessonChange,
 }: {
-  quietMode: boolean;
-  routeGreetings: MascotConfig["routeGreetings"];
-  showMascotBubble: (message: string, tone?: MascotBubbleState["tone"]) => void;
-  onRouteState: (routeKey: keyof MascotConfig["routeGreetings"]) => void;
+  onLessonChange: (isLesson: boolean) => void;
 }) {
   const pathname = usePathname();
-  const lastGreetedRouteRef = useRef<string>("");
 
   useEffect(() => {
-    const routeKey = getRouteKey(pathname);
-    onRouteState(routeKey);
-    if (quietMode) return;
-    if (lastGreetedRouteRef.current === routeKey) return;
-    lastGreetedRouteRef.current = routeKey;
-
-    const timer = window.setTimeout(() => {
-      showMascotBubble(routeGreetings[routeKey], "default");
-    }, 650);
-    return () => window.clearTimeout(timer);
-  }, [pathname, quietMode, routeGreetings, showMascotBubble, onRouteState]);
+    onLessonChange(pathname.includes("/lessons/"));
+  }, [pathname, onLessonChange]);
 
   return null;
 }
@@ -423,13 +400,9 @@ export function StudyAtmosphereProvider({
     }, 2400);
   }, []);
 
-  const handleRouteState = useCallback(
-    (routeKey: keyof MascotConfig["routeGreetings"]) => {
-      setOnLessonRoute(routeKey === "lesson");
-      triggerPetReaction("wave", 2200);
-    },
-    [triggerPetReaction]
-  );
+  const handleLessonRouteChange = useCallback((isLesson: boolean) => {
+    setOnLessonRoute(isLesson);
+  }, []);
 
   // Idle 45s -> pet falls asleep with Zzz; user interaction wakes pet up
   useEffect(() => {
@@ -486,12 +459,13 @@ export function StudyAtmosphereProvider({
       tone: "default" | "xp" | "celebrate" = "default",
       xpBadge?: string
     ) => {
+      if (getSnapshot().mascotQuietMode && tone === "default") return;
       bubbleIdRef.current += 1;
       setMascotBubble({ id: bubbleIdRef.current, text, tone, xpBadge });
       if (bubbleTimerRef.current) window.clearTimeout(bubbleTimerRef.current);
       bubbleTimerRef.current = window.setTimeout(() => {
         setMascotBubble(null);
-      }, 6500);
+      }, 3800);
     },
     []
   );
@@ -905,7 +879,7 @@ export function StudyAtmosphereProvider({
           return prefs.pomodoroBreakMinutes * 60;
         } else {
           ambientEngine.playChime("break_done");
-          toast.info("Hết giờ nghỉ ngắn — Sẵn sàng cho phiên tập trung mới!");
+          showMascotBubble("Hết giờ nghỉ ngắn, quay lại thôi!", "default");
           setPomodoroPhase("work");
           setPomodoroRunning(false);
           return prefs.pomodoroWorkMinutes * 60;
@@ -920,18 +894,14 @@ export function StudyAtmosphereProvider({
     prefs.pomodoroWorkMinutes,
     awardXp,
     activeMascot.name,
+    showMascotBubble,
   ]);
 
   const setSelectedPetId = useCallback(
     (id: MascotId) => {
       writePrefs((prev) => ({ ...prev, selectedPetId: id }));
-      const nextMascot = MASCOT_MAP[id];
       ambientEngine.playGameFx("pet_pat");
       triggerPetCelebrate();
-      showMascotBubble(
-        `Xin chào! ${nextMascot.name} vừa trở thành linh vật đồng hành chính của bạn!`,
-        "celebrate"
-      );
       if (isAuthenticated) {
         void fetch("/api/xp", {
           method: "POST",
@@ -940,7 +910,7 @@ export function StudyAtmosphereProvider({
         }).catch(() => {});
       }
     },
-    [isAuthenticated, triggerPetCelebrate, showMascotBubble]
+    [isAuthenticated, triggerPetCelebrate]
   );
 
   const setMascotQuietMode = useCallback((quiet: boolean) => {
@@ -948,6 +918,17 @@ export function StudyAtmosphereProvider({
     if (quiet) {
       setMascotBubble(null);
     }
+  }, []);
+
+  const setPetPosition = useCallback(
+    (pos: { x: number; y: number } | null) => {
+      writePrefs((prev) => ({ ...prev, petPosition: pos }));
+    },
+    []
+  );
+
+  const resetPetPosition = useCallback(() => {
+    writePrefs((prev) => ({ ...prev, petPosition: null }));
   }, []);
 
   const patMascot = useCallback(() => {
@@ -1194,6 +1175,9 @@ export function StudyAtmosphereProvider({
       showMascotBubble,
       dismissMascotBubble,
       patMascot,
+      petPosition: prefs.petPosition,
+      setPetPosition,
+      resetPetPosition,
       awardXp,
       ambientPlaying,
       toggleAmbientPlaying,
@@ -1257,6 +1241,8 @@ export function StudyAtmosphereProvider({
       showMascotBubble,
       dismissMascotBubble,
       patMascot,
+      setPetPosition,
+      resetPetPosition,
       awardXp,
       ambientPlaying,
       toggleAmbientPlaying,
@@ -1293,12 +1279,7 @@ export function StudyAtmosphereProvider({
   return (
     <StudyAtmosphereContext.Provider value={value}>
       <Suspense fallback={null}>
-        <MascotRouteGreeter
-          quietMode={prefs.mascotQuietMode}
-          routeGreetings={activeMascot.routeGreetings}
-          showMascotBubble={showMascotBubble}
-          onRouteState={handleRouteState}
-        />
+        <RouteLessonTracker onLessonChange={handleLessonRouteChange} />
       </Suspense>
       {children}
     </StudyAtmosphereContext.Provider>

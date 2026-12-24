@@ -86,43 +86,24 @@ async function HomeGatewayLoader(): Promise<React.ReactNode> {
       <main className="flex-1 flex items-center">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-8 lg:gap-10 items-center">
-            {/* Cột trái: Tiêu đề Playful Education, Mochi đại diện duy nhất & Ô nhập mã lớp Claymorphism */}
             <div className="space-y-6">
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <h1 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-foreground leading-[1.15] text-balance">
                   Học ngoại ngữ sống động,{" "}
                   <span className="text-primary">rõ lộ trình từng buổi.</span>
                 </h1>
-                <p className="max-w-lg text-sm sm:text-base text-muted-foreground leading-relaxed">
-                  Nhập mã lớp giáo viên gửi để tham gia ngay, hoặc đăng nhập để
-                  học bài có phiên âm, chinh phục game ôn từ vựng 2D và thảo luận
-                  cùng cả lớp.
+                <p className="max-w-md text-sm sm:text-base text-muted-foreground">
+                  Vào lớp bằng mã mời hoặc đăng nhập để bắt đầu ngay.
                 </p>
               </div>
 
               <HomeMascotWelcome />
 
-              <div className="clay-card p-5 sm:p-6 space-y-3">
-                <div className="space-y-1">
-                  <h2 className="font-heading text-base font-extrabold text-foreground">
-                    Học sinh đã có mã lớp?
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Nhập mã mời (ví dụ: LAN-N4K05) để xem thông tin và vào lớp
-                    ngay lập tức.
-                  </p>
-                </div>
+              <div className="clay-card p-5 space-y-3">
+                <h2 className="font-heading text-sm font-extrabold text-foreground">
+                  Vào lớp bằng mã mời
+                </h2>
                 <JoinClassInput />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
-                <span>Bài giảng có phiên âm</span>
-                <span aria-hidden="true">·</span>
-                <span>3 Game Pixel theo bài học</span>
-                <span aria-hidden="true">·</span>
-                <span>Thảo luận trực tiếp</span>
-                <span aria-hidden="true">·</span>
-                <span>Linh vật đồng hành</span>
               </div>
             </div>
 
@@ -134,8 +115,8 @@ async function HomeGatewayLoader(): Promise<React.ReactNode> {
         </div>
       </main>
 
-      <footer className="py-5 text-center text-xs font-medium text-muted-foreground">
-        ManabiLMS · Nền tảng học ngoại ngữ sống động &amp; giàu cảm hứng
+      <footer className="py-4 text-center text-xs font-medium text-muted-foreground">
+        ManabiLMS
       </footer>
     </div>
   );

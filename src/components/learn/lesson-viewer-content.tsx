@@ -1216,7 +1216,7 @@ export function LessonViewerContent({
 
             {/* Layout Selector */}
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Kiểu bố cục</p>
+              <p className="text-xs font-bold text-muted-foreground">Bố cục</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {LAYOUT_OPTIONS.map((option) => {
                   const Icon = option.icon;
@@ -1225,15 +1225,16 @@ export function LessonViewerContent({
                     <button
                       key={option.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => updatePref("layout", option.id)}
                       className={cn(
-                        "flex flex-col items-start rounded-lg border p-2.5 text-left transition-colors",
+                        "flex flex-col items-start rounded-xl border-2 p-2.5 text-left transition-all cursor-pointer",
                         active
-                          ? "border-primary bg-accent text-accent-foreground"
-                          : "border-border bg-background text-foreground hover:bg-muted"
+                          ? "clay-selected"
+                          : "border-border bg-background text-foreground hover:border-primary/40 hover:bg-muted"
                       )}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold">
+                      <div className="flex items-center gap-1.5 text-xs font-bold">
                         <Icon
                           className={cn(
                             "h-3.5 w-3.5",
@@ -1254,7 +1255,7 @@ export function LessonViewerContent({
             {/* Paper Theme + Font Size + Line Spacing */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Nền giấy đọc</p>
+                <p className="text-xs font-bold text-muted-foreground">Nền giấy</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {PAPER_OPTIONS.map((opt) => {
                     const active = prefs.paperTheme === opt.id;
@@ -1262,12 +1263,13 @@ export function LessonViewerContent({
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => updatePref("paperTheme", opt.id)}
                         className={cn(
-                          "flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
+                          "flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all cursor-pointer",
                           active
-                            ? "border-primary bg-accent text-accent-foreground"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            ? "border-primary bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
+                            : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
                         )}
                       >
                         <span
@@ -1284,17 +1286,18 @@ export function LessonViewerContent({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Cỡ chữ</p>
-                <div className="grid grid-cols-4 rounded-lg border border-border bg-muted p-0.5">
+                <p className="text-xs font-bold text-muted-foreground">Cỡ chữ</p>
+                <div className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted p-1">
                   {FONT_SIZE_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={prefs.fontSize === opt.id}
                       onClick={() => updatePref("fontSize", opt.id)}
                       className={cn(
-                        "rounded-md py-1.5 text-xs font-medium transition-colors",
+                        "rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
                         prefs.fontSize === opt.id
-                          ? "bg-card text-foreground shadow-xs"
+                          ? "bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -1305,17 +1308,18 @@ export function LessonViewerContent({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Giãn dòng</p>
-                <div className="grid grid-cols-3 rounded-lg border border-border bg-muted p-0.5">
+                <p className="text-xs font-bold text-muted-foreground">Giãn dòng</p>
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1">
                   {LINE_HEIGHT_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={prefs.lineHeight === opt.id}
                       onClick={() => updatePref("lineHeight", opt.id)}
                       className={cn(
-                        "rounded-md py-1.5 text-xs font-medium transition-colors",
+                        "rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
                         prefs.lineHeight === opt.id
-                          ? "bg-card text-foreground shadow-xs"
+                          ? "bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >

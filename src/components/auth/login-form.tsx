@@ -17,7 +17,6 @@ import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -147,14 +146,11 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
     : "/register";
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-sm">
-      <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
+    <Card className="clay-card w-full max-w-md border-0">
+      <CardHeader className="pb-2 text-center">
+        <CardTitle className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
           Đăng nhập
         </CardTitle>
-        <CardDescription className="text-muted-foreground">
-          Chào mừng trở lại với ManabiLMS
-        </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">

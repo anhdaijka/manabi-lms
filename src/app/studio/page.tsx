@@ -17,7 +17,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -235,14 +234,9 @@ async function StudioDashboardLoader() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Xin chào, {data.workspaceName}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Tổng quan việc nóng cần xử lý trước giờ lên lớp hôm nay.
-          </p>
-        </div>
+        <h1 className="font-heading text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+          {data.workspaceName}
+        </h1>
 
         <div className="flex flex-wrap gap-2">
           <Link
@@ -267,12 +261,9 @@ async function StudioDashboardLoader() {
           </Link>
           <Link
             href="/studio/grading"
-            className={cn(
-              buttonVariants(),
-              "min-h-11 bg-indigo-600 text-white hover:bg-indigo-700"
-            )}
+            className={cn(buttonVariants(), "min-h-11")}
           >
-            Hàng đợi chấm bài
+            Chấm bài
             <ArrowRight className="ml-1.5 h-4 w-4" />
           </Link>
         </div>
@@ -284,13 +275,13 @@ async function StudioDashboardLoader() {
           const Icon = card.icon;
           return (
             <Link key={card.label} href={card.href} className="group block">
-              <Card className="border-border bg-card shadow-xs transition-all group-hover:border-indigo-300 group-hover:shadow-sm h-full">
+              <Card className="clay-card-interactive border-0 h-full">
                 <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground">
+                    <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
                       {card.label}
                     </p>
-                    <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                    <p className="font-heading text-2xl sm:text-3xl font-black tracking-tight text-foreground tabular-nums">
                       {card.value}
                     </p>
                   </div>
@@ -310,40 +301,33 @@ async function StudioDashboardLoader() {
       </div>
 
       {/* Active Classrooms Summary */}
-      <Card className="border-border bg-card shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-lg">Các lớp đang giảng dạy</CardTitle>
-            <CardDescription>
-              Tỷ lệ học viên đã có bài nộp &amp; truy cập nhanh vào Ma trận tiến
-              độ.
-            </CardDescription>
-          </div>
+      <Card className="clay-card border-0">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+          <CardTitle className="font-heading text-lg font-extrabold">
+            Lớp đang dạy
+          </CardTitle>
           <Link
             href="/studio/classrooms"
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
-              "text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/15"
+              "text-primary"
             )}
           >
-            Xem tất cả →
+            Tất cả →
           </Link>
         </CardHeader>
         <CardContent className="space-y-3">
           {data.activeClassrooms.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border py-8 text-center space-y-2">
-              <BookMarked className="h-7 w-7 mx-auto text-indigo-500" />
-              <p className="text-sm font-medium text-foreground/90">
-                Chưa có lớp học nào đang hoạt động
+            <div className="rounded-2xl border border-dashed border-border py-8 text-center space-y-2.5">
+              <BookMarked className="h-7 w-7 mx-auto text-primary" />
+              <p className="text-sm font-semibold text-foreground">
+                Chưa có lớp học nào
               </p>
               <Link
                 href="/studio/classrooms"
-                className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "bg-indigo-600 text-white hover:bg-indigo-700"
-                )}
+                className={cn(buttonVariants({ size: "sm" }))}
               >
-                Mở lớp học đầu tiên
+                Mở lớp đầu tiên
               </Link>
             </div>
           ) : (
@@ -351,11 +335,11 @@ async function StudioDashboardLoader() {
               <Link
                 key={cls.id}
                 href={`/studio/classrooms/${cls.id}`}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 hover:border-indigo-300 hover:bg-indigo-500/15/20 transition-colors"
+                className="clay-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl p-4 hover:border-primary/40 border border-transparent transition-all"
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground truncate">
+                    <span className="font-bold text-foreground truncate">
                       {cls.name}
                     </span>
                     {cls.pendingCount > 0 && (
@@ -365,20 +349,20 @@ async function StudioDashboardLoader() {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
-                    {cls.courseTitle} • {cls.activeCount} học viên active
+                    {cls.courseTitle} · {cls.activeCount} học viên
                   </p>
                 </div>
 
-                <div className="sm:w-52 shrink-0 space-y-1">
+                <div className="sm:w-52 shrink-0 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Đã nộp bài</span>
-                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                    <span className="text-muted-foreground">Đã nộp</span>
+                    <span className="font-mono font-bold text-primary tabular-nums">
                       {cls.doneStudents}/{cls.activeCount} ({cls.rate}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-background/80 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-indigo-600"
+                      className="h-full rounded-full bg-primary"
                       style={{ width: `${cls.rate}%` }}
                     />
                   </div>

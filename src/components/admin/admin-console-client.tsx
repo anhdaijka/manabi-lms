@@ -775,15 +775,9 @@ export function AdminConsoleClient({
           {/* ================= MODULE 1: OVERVIEW & CHARTS ================= */}
           {activeSection === "overview" && (
             <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                  Tổng quan Nền tảng ManabiLMS
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Theo dõi nhanh người dùng, giáo trình, lớp học và nhật ký vận
-                  hành theo thời gian thực.
-                </p>
-              </div>
+              <h1 className="font-heading text-2xl font-black tracking-tight text-foreground">
+                Tổng quan hệ thống
+              </h1>
 
               {/* 6 Clean SaaS KPI Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
