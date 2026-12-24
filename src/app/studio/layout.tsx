@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
 import {
-  createCacheClient,
-  createClient,
-  getClaimsUser,
-} from "@/lib/supabase/server";
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import {
   StudioShell,
   type StudioWorkspaceItem,
@@ -13,113 +13,78 @@ import {
 import { SuspendedAccountScreen } from "@/components/shared/suspended-account-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type StudioShellData =
-  | { status: "unauthenticated" }
-  | { status: "no_workspace" }
-  | {
-      status: "ok";
-      userId: string;
-      user: {
-        email: string;
-        fullName: string;
-        avatarUrl: string | null;
-      };
-      workspaces: StudioWorkspaceItem[];
-      activeWorkspace: StudioWorkspaceItem;
-    };
-
-async function getStudioShellData(): Promise<StudioShellData> {
-  "use cache: private";
-  cacheLife({ stale: 60 });
-
-  const supabase = await createCacheClient();
-  const user = await getClaimsUser(supabase);
-  if (!user) return { status: "unauthenticated" };
-
-  const [profileRes, membershipsRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("full_name, avatar_url, email")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("workspace_members")
-      .select("role, workspaces ( id, name, slug )")
-      .eq("user_id", user.id),
-  ]);
-
-  const workspaces: StudioWorkspaceItem[] = (membershipsRes.data ?? [])
-    .map((row) => {
-      const ws = row.workspaces;
-      if (!ws || Array.isArray(ws)) return null;
-      return {
-        id: ws.id,
-        name: ws.name,
-        slug: ws.slug,
-        role: row.role,
-      };
-    })
-    .filter((item): item is StudioWorkspaceItem => item !== null);
-
-  if (workspaces.length === 0) return { status: "no_workspace" };
-
-  return {
-    status: "ok",
-    userId: user.id,
-    user: {
-      email: profileRes.data?.email ?? user.email,
-      fullName: profileRes.data?.full_name ?? "",
-      avatarUrl: profileRes.data?.avatar_url ?? null,
-    },
-    workspaces,
-    activeWorkspace: workspaces[0],
-  };
-}
-
 async function StudioShellLoader({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [data, liveSupabase] = await Promise.all([
-    getStudioShellData(),
+  const [supabase, preferredWorkspaceId] = await Promise.all([
     createClient(),
+    getActiveWorkspaceCookie(),
   ]);
 
-  if (data.status === "unauthenticated") {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
     redirect("/login?redirect=%2Fstudio");
   }
-  if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
-  }
 
-  // Đọc quyền Admin & trạng thái tạm khóa trực tiếp (không cache 60s).
-  const [adminRes, suspendRes] = await Promise.all([
-    liveSupabase.rpc("is_platform_admin"),
-    liveSupabase
-      .from("profiles")
-      .select("is_suspended, suspended_reason")
-      .eq("id", data.userId)
-      .maybeSingle(),
-  ]);
+  const access = await resolveUserAccess(supabase, user.id);
 
-  if (!suspendRes.error && suspendRes.data?.is_suspended === true) {
+  if (access.isSuspended) {
     return (
       <SuspendedAccountScreen
-        email={data.user.email}
-        reason={suspendRes.data.suspended_reason}
+        email={access.email || user.email || ""}
+        reason={access.suspendedReason}
       />
     );
   }
 
-  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+  // Học sinh không được vào Teacher Studio
+  if (access.systemRole === "student") {
+    redirect("/learn");
+  }
+
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
+
+  // Giáo viên thường nhưng chưa có Workspace nào -> về trang chờ / liên hệ Admin
+  if (!wsContext.activeWorkspace && !access.isPlatformAdmin) {
+    redirect("/login");
+  }
+
+  const workspaces: StudioWorkspaceItem[] = wsContext.workspaces.map((w) => ({
+    id: w.id,
+    name: w.name,
+    slug: w.slug,
+    role: w.role,
+  }));
+
+  const activeWorkspace: StudioWorkspaceItem | null = wsContext.activeWorkspace
+    ? {
+        id: wsContext.activeWorkspace.id,
+        name: wsContext.activeWorkspace.name,
+        slug: wsContext.activeWorkspace.slug,
+        role: wsContext.activeWorkspace.role,
+      }
+    : null;
 
   return (
     <StudioShell
-      user={data.user}
-      workspaces={data.workspaces}
-      activeWorkspace={data.activeWorkspace}
-      isPlatformAdmin={isPlatformAdmin}
+      user={{
+        email: access.email || user.email || "",
+        fullName: access.fullName,
+        avatarUrl: access.avatarUrl,
+      }}
+      workspaces={workspaces}
+      activeWorkspace={activeWorkspace}
+      isPlatformAdmin={access.isPlatformAdmin}
     >
       {children}
     </StudioShell>

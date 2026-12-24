@@ -2,6 +2,11 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
+import {
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import {
   WorkspaceBrandingConfigSchema,
   type SubjectType,
@@ -28,7 +33,9 @@ type StudioSettingsData =
       canEdit: boolean;
     };
 
-async function getStudioSettingsData(): Promise<StudioSettingsData> {
+async function getStudioSettingsData(
+  preferredWorkspaceId: string | null
+): Promise<StudioSettingsData> {
   "use cache: private";
   cacheLife({ stale: 60 });
 
@@ -36,20 +43,15 @@ async function getStudioSettingsData(): Promise<StudioSettingsData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select(
-      "role, workspaces ( id, name, slug, bio, default_subject, branding_config_json )"
-    )
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
 
-  const workspace =
-    membership?.workspaces && !Array.isArray(membership.workspaces)
-      ? membership.workspaces
-      : null;
-
+  const workspace = wsContext.activeWorkspace;
   if (!workspace) return { status: "no_workspace" };
 
   const parsedBranding = WorkspaceBrandingConfigSchema.safeParse(
@@ -86,17 +88,18 @@ async function getStudioSettingsData(): Promise<StudioSettingsData> {
       skill_tags: skillTags,
     },
     expiredMediaCount,
-    canEdit: membership?.role === "owner",
+    canEdit: access.isPlatformAdmin || workspace.role === "owner",
   };
 }
 
 async function StudioSettingsLoader() {
-  const data = await getStudioSettingsData();
+  const preferredWorkspaceId = await getActiveWorkspaceCookie();
+  const data = await getStudioSettingsData(preferredWorkspaceId);
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio%2Fsettings");
   }
   if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
+    return null;
   }
 
   return (

@@ -39,16 +39,24 @@ async function CourseTreeLoader({
     notFound();
   }
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", course.workspace_id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [membershipRes, adminRes] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", course.workspace_id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase.rpc("is_platform_admin"),
+  ]);
 
-  if (!membership) {
+  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+  if (!membershipRes.data && !isPlatformAdmin) {
     notFound();
   }
+  const canEditCourse =
+    isPlatformAdmin ||
+    membershipRes.data?.role === "owner" ||
+    membershipRes.data?.role === "co_teacher";
 
   const { data: modulesData } = await supabase
     .from("modules")
@@ -123,7 +131,7 @@ async function CourseTreeLoader({
           : course.subject_type === "japanese",
       }}
       skillTags={skillTags}
-      canEdit={membership.role === "owner"}
+      canEdit={canEditCourse}
       initialModules={initialModules}
     />
   );

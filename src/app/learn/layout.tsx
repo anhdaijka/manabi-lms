@@ -1,103 +1,54 @@
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import {
-  createCacheClient,
-  createClient,
-  getClaimsUser,
-} from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { getHomePortalForRole, resolveUserAccess } from "@/lib/auth/rbac";
 import { LearnShell } from "@/components/learn/learn-shell";
 import { SuspendedAccountScreen } from "@/components/shared/suspended-account-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type LearnShellData =
-  | { status: "unauthenticated" }
-  | {
-      status: "ok";
-      userId: string;
-      user: {
-        email: string;
-        fullName: string;
-        avatarUrl: string | null;
-      };
-      hasWorkspace: boolean;
-    };
-
-async function getLearnShellData(): Promise<LearnShellData> {
-  "use cache: private";
-  cacheLife({ stale: 60 });
-
-  const supabase = await createCacheClient();
-  const user = await getClaimsUser(supabase);
-  if (!user) return { status: "unauthenticated" };
-
-  const [profileRes, membershipRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("full_name, avatar_url, email")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("workspace_members")
-      .select("workspace_id", { count: "exact", head: true })
-      .eq("user_id", user.id),
-  ]);
-
-  return {
-    status: "ok",
-    userId: user.id,
-    user: {
-      email: profileRes.data?.email ?? user.email,
-      fullName: profileRes.data?.full_name ?? "",
-      avatarUrl: profileRes.data?.avatar_url ?? null,
-    },
-    hasWorkspace: (membershipRes.count ?? 0) > 0,
-  };
-}
-
 async function LearnShellLoader({ children }: { children: React.ReactNode }) {
-  const [data, liveSupabase] = await Promise.all([
-    getLearnShellData(),
-    createClient(),
-  ]);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (data.status === "unauthenticated") {
+  if (!user) {
     redirect("/login?redirect=%2Flearn");
   }
 
-  // Kiểm tra quyền Admin, trạng thái tạm khóa & đơn Giáo viên trực tiếp (không cache 60s).
-  const [adminRes, pendingReqRes, suspendRes] = await Promise.all([
-    liveSupabase.rpc("is_platform_admin"),
-    liveSupabase
+  const [access, pendingReqRes] = await Promise.all([
+    resolveUserAccess(supabase, user.id),
+    supabase
       .from("teacher_requests")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", data.userId)
+      .eq("user_id", user.id)
       .eq("status", "pending"),
-    liveSupabase
-      .from("profiles")
-      .select("is_suspended, suspended_reason")
-      .eq("id", data.userId)
-      .maybeSingle(),
   ]);
 
-  if (!suspendRes.error && suspendRes.data?.is_suspended === true) {
+  if (access.isSuspended) {
     return (
       <SuspendedAccountScreen
-        email={data.user.email}
-        reason={suspendRes.data.suspended_reason}
+        email={access.email || user.email || ""}
+        reason={access.suspendedReason}
       />
     );
   }
 
-  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+  // Cách ly cổng nghiêm ngặt: Teacher & Admin không sử dụng Cổng Học sinh (/learn)
+  if (access.systemRole !== "student") {
+    redirect(getHomePortalForRole(access.systemRole));
+  }
+
   const hasPendingTeacherRequest =
     !pendingReqRes.error && (pendingReqRes.count ?? 0) > 0;
 
   return (
     <LearnShell
-      user={data.user}
-      hasWorkspace={data.hasWorkspace}
-      isPlatformAdmin={isPlatformAdmin}
+      user={{
+        email: access.email || user.email || "",
+        fullName: access.fullName,
+        avatarUrl: access.avatarUrl,
+      }}
       hasPendingTeacherRequest={hasPendingTeacherRequest}
     >
       {children}

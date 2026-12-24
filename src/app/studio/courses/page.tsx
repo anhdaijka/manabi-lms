@@ -2,6 +2,11 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
+import {
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import {
   CourseSettingsSchema,
   type SubjectType,
@@ -24,7 +29,9 @@ type StudioCoursesData =
       courses: CourseListItem[];
     };
 
-async function getStudioCoursesData(): Promise<StudioCoursesData> {
+async function getStudioCoursesData(
+  preferredWorkspaceId: string | null
+): Promise<StudioCoursesData> {
   "use cache: private";
   cacheLife({ stale: 60 });
 
@@ -32,18 +39,15 @@ async function getStudioCoursesData(): Promise<StudioCoursesData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role, workspace_id, workspaces ( id, default_subject )")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
 
-  const workspace =
-    membership?.workspaces && !Array.isArray(membership.workspaces)
-      ? membership.workspaces
-      : null;
-
+  const workspace = wsContext.activeWorkspace;
   if (!workspace) return { status: "no_workspace" };
 
   const { data: coursesData } = await supabase
@@ -91,18 +95,22 @@ async function getStudioCoursesData(): Promise<StudioCoursesData> {
     status: "ok",
     workspaceId: workspace.id,
     defaultSubject: workspace.default_subject,
-    canEdit: membership?.role === "owner",
+    canEdit:
+      access.isPlatformAdmin ||
+      workspace.role === "owner" ||
+      workspace.role === "co_teacher",
     courses,
   };
 }
 
 async function StudioCoursesLoader() {
-  const data = await getStudioCoursesData();
+  const preferredWorkspaceId = await getActiveWorkspaceCookie();
+  const data = await getStudioCoursesData(preferredWorkspaceId);
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio%2Fcourses");
   }
   if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
+    return null;
   }
 
   return (

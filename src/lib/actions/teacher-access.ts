@@ -515,3 +515,75 @@ export async function toggleTeacherInviteCodeAction(
   revalidatePath("/admin");
   return { ok: true, data: undefined };
 }
+
+const UpdateInviteCodeSchema = z.object({
+  id: z.string().uuid("ID mã mời không hợp lệ."),
+  note: z.string().trim().max(200).optional(),
+  max_uses: z.coerce.number().int().min(1).max(100),
+  expires_at: z.string().trim().optional(),
+  is_active: z.boolean(),
+});
+
+export async function updateTeacherInviteCodeAction(
+  rawInput: z.input<typeof UpdateInviteCodeSchema>
+): Promise<ActionResult> {
+  const parsed = UpdateInviteCodeSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Dữ liệu mã mời không hợp lệ.",
+    };
+  }
+
+  let expiresAtIso: string | null = null;
+  if (parsed.data.expires_at && parsed.data.expires_at.length > 0) {
+    const d = new Date(parsed.data.expires_at);
+    if (Number.isNaN(d.getTime())) {
+      return { ok: false, error: "Thời gian hết hạn không hợp lệ." };
+    }
+    expiresAtIso = d.toISOString();
+  }
+
+  const guard = await requirePlatformAdmin();
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const { error } = await guard.supabase
+    .from("teacher_invite_codes")
+    .update({
+      note: parsed.data.note && parsed.data.note.length > 0 ? parsed.data.note : null,
+      max_uses: parsed.data.max_uses,
+      expires_at: expiresAtIso,
+      is_active: parsed.data.is_active,
+    })
+    .eq("id", parsed.data.id);
+
+  if (error) {
+    return { ok: false, error: "Không thể cập nhật mã mời." };
+  }
+
+  revalidatePath("/admin");
+  return { ok: true, data: undefined };
+}
+
+export async function deleteTeacherInviteCodeAction(
+  id: string
+): Promise<ActionResult> {
+  const parsedId = z.string().uuid("ID mã mời không hợp lệ.").safeParse(id);
+  if (!parsedId.success) return { ok: false, error: "ID mã mời không hợp lệ." };
+
+  const guard = await requirePlatformAdmin();
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const { error } = await guard.supabase
+    .from("teacher_invite_codes")
+    .delete()
+    .eq("id", parsedId.data);
+
+  if (error) {
+    return { ok: false, error: "Không thể xóa mã mời." };
+  }
+
+  revalidatePath("/admin");
+  return { ok: true, data: undefined };
+}
+

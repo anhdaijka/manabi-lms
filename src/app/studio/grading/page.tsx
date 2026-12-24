@@ -2,6 +2,11 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
+import {
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import { isStoragePath } from "@/lib/storage/paths";
 import { AssignmentConfigSchema } from "@/lib/schemas/contracts";
 import {
@@ -28,7 +33,9 @@ async function signSubmissionMedia(
   return data.signedUrl;
 }
 
-async function getStudioGradingData(): Promise<StudioGradingData> {
+async function getStudioGradingData(
+  preferredWorkspaceId: string | null
+): Promise<StudioGradingData> {
   "use cache: private";
   cacheLife({ stale: 45 });
 
@@ -36,19 +43,20 @@ async function getStudioGradingData(): Promise<StudioGradingData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("workspace_id")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
 
-  if (!membership) return { status: "no_workspace" };
+  if (!wsContext.activeWorkspace) return { status: "no_workspace" };
 
   const { data: classrooms } = await supabase
     .from("classrooms")
     .select("id, name")
-    .eq("workspace_id", membership.workspace_id);
+    .eq("workspace_id", wsContext.activeWorkspace.id);
 
   const classroomIds = (classrooms ?? []).map((c) => c.id);
   const classroomNameMap = new Map(
@@ -158,13 +166,16 @@ async function GradingLoader({
 }: {
   searchParams: Promise<{ classroomId?: string; assignmentId?: string }>;
 }) {
-  const params = await searchParams;
-  const data = await getStudioGradingData();
+  const [params, preferredWorkspaceId] = await Promise.all([
+    searchParams,
+    getActiveWorkspaceCookie(),
+  ]);
+  const data = await getStudioGradingData(preferredWorkspaceId);
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio%2Fgrading");
   }
   if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
+    return null;
   }
 
   return (

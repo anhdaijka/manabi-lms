@@ -1,8 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/auth/active-workspace";
+import { resolveUserAccess } from "@/lib/auth/rbac";
 import {
   SubjectTypeSchema,
   WorkspaceBrandingConfigSchema,
@@ -51,6 +54,66 @@ export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+export async function switchActiveWorkspaceAction(
+  workspaceId: string
+): Promise<ActionResult<{ workspaceId: string }>> {
+  const parsedId = z.string().uuid().safeParse(workspaceId);
+  if (!parsedId.success) {
+    return { ok: false, error: "Workspace không hợp lệ." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { ok: false, error: "Bạn cần đăng nhập." };
+  }
+
+  const access = await resolveUserAccess(supabase, user.id);
+  if (access.systemRole === "student") {
+    return { ok: false, error: "Bạn không có quyền truy cập Teacher Studio." };
+  }
+
+  if (!access.isPlatformAdmin) {
+    const { data: membership } = await supabase
+      .from("workspace_members")
+      .select("workspace_id")
+      .eq("workspace_id", parsedId.data)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!membership) {
+      return { ok: false, error: "Bạn không thuộc Workspace này." };
+    }
+  } else {
+    const { data: ws } = await supabase
+      .from("workspaces")
+      .select("id")
+      .eq("id", parsedId.data)
+      .maybeSingle();
+    if (!ws) {
+      return { ok: false, error: "Workspace không tồn tại." };
+    }
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_WORKSPACE_COOKIE, parsedId.data, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+
+  revalidatePath("/studio", "layout");
+  revalidatePath("/studio");
+  revalidatePath("/studio/courses");
+  revalidatePath("/studio/classrooms");
+  revalidatePath("/studio/grading");
+  revalidatePath("/studio/settings");
+  return { ok: true, data: { workspaceId: parsedId.data } };
+}
+
 export async function createWorkspaceAction(
   rawInput: z.input<typeof CreateWorkspaceInputSchema>
 ): Promise<ActionResult<{ workspaceId: string }>> {
@@ -71,12 +134,12 @@ export async function createWorkspaceAction(
     return { ok: false, error: "Bạn cần đăng nhập để tạo Workspace." };
   }
 
-  const adminCheck = await supabase.rpc("is_platform_admin");
-  if (!adminCheck.error && adminCheck.data !== true) {
+  const access = await resolveUserAccess(supabase, user.id);
+  if (!access.isPlatformAdmin) {
     return {
       ok: false,
       error:
-        "Chỉ quản trị viên mới có quyền tạo Workspace trực tiếp. Vui lòng gửi đơn đăng ký làm Giáo viên hoặc nhập mã mời.",
+        "Chỉ Quản trị viên mới được tạo thêm Workspace không giới hạn. Tài khoản Giáo viên có hạn mức tối đa 1 Workspace.",
     };
   }
 
@@ -105,11 +168,17 @@ export async function createWorkspaceAction(
         error: "Đường dẫn (slug) này đã được sử dụng. Vui lòng chọn slug khác.",
       };
     }
+    if (insertError.message.includes("TEACHER_WORKSPACE_LIMIT_REACHED")) {
+      return {
+        ok: false,
+        error: "Tài khoản Giáo viên chỉ được sở hữu tối đa 1 Workspace.",
+      };
+    }
     if (insertError.code === "42501") {
       return {
         ok: false,
         error:
-          "Bạn chưa được cấp quyền Giáo viên. Vui lòng gửi đơn đăng ký hoặc nhập mã mời Giáo viên.",
+          "Không đủ quyền tạo Workspace trực tiếp. Vui lòng kiểm tra cấu hình quyền Admin.",
       };
     }
     return {
@@ -118,13 +187,24 @@ export async function createWorkspaceAction(
     };
   }
 
+  // Bảo đảm Admin có bản ghi owner trong workspace_members và chuyển ngay sang Workspace mới
   await supabase
-    .from("profiles")
-    .update({ default_portal: "studio" })
-    .eq("id", user.id);
+    .from("workspace_members")
+    .upsert(
+      { workspace_id: workspace.id, user_id: user.id, role: "owner" },
+      { onConflict: "workspace_id,user_id" }
+    );
 
-  revalidatePath("/studio");
-  revalidatePath("/learn");
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspace.id, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+
+  revalidatePath("/studio", "layout");
+  revalidatePath("/admin");
   return { ok: true, data: { workspaceId: workspace.id } };
 }
 
@@ -148,18 +228,22 @@ export async function updateWorkspaceSettingsAction(
     return { ok: false, error: "Bạn cần đăng nhập để cập nhật cài đặt." };
   }
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", parsed.data.workspace_id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
 
-  if (!membership || membership.role !== "owner") {
-    return {
-      ok: false,
-      error: "Chỉ chủ sở hữu Workspace mới có quyền thay đổi cài đặt này.",
-    };
+  if (!access.isPlatformAdmin) {
+    const { data: membership } = await supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", parsed.data.workspace_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!membership || membership.role !== "owner") {
+      return {
+        ok: false,
+        error: "Chỉ chủ sở hữu Workspace hoặc Admin mới có quyền thay đổi cài đặt này.",
+      };
+    }
   }
 
   const { data: current } = await supabase

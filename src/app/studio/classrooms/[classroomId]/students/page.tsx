@@ -28,7 +28,14 @@ async function StudentsLoader({
 
   if (!classroom) notFound();
 
-  const [enrollmentsRes, rulesRes, lessonsRes, progressRes] = await Promise.all([
+  const [
+    enrollmentsRes,
+    rulesRes,
+    lessonsRes,
+    progressRes,
+    crmProfilesRes,
+    reportsRes,
+  ] = await Promise.all([
     supabase
       .from("enrollments")
       .select(
@@ -49,7 +56,55 @@ async function StudentsLoader({
       .select("student_id, lesson_id, is_completed")
       .eq("classroom_id", classroomId)
       .eq("is_completed", true),
+    supabase
+      .from("classroom_student_profiles")
+      .select(
+        "student_id, student_alias, parent_name, parent_phone, private_notes, behavior_tags"
+      )
+      .eq("classroom_id", classroomId),
+    supabase
+      .from("student_progress_reports")
+      .select("student_id")
+      .eq("classroom_id", classroomId),
   ]);
+
+  const migration013Missing = Boolean(
+    crmProfilesRes.error &&
+      (crmProfilesRes.error.code === "42P01" ||
+        crmProfilesRes.error.message?.includes("classroom_student_profiles"))
+  );
+
+  const crmMap = new Map<
+    string,
+    {
+      student_alias: string;
+      parent_name: string;
+      parent_phone: string;
+      private_notes: string;
+      behavior_tags: string[];
+    }
+  >();
+  if (!crmProfilesRes.error) {
+    for (const c of crmProfilesRes.data ?? []) {
+      crmMap.set(c.student_id, {
+        student_alias: c.student_alias ?? "",
+        parent_name: c.parent_name ?? "",
+        parent_phone: c.parent_phone ?? "",
+        private_notes: c.private_notes ?? "",
+        behavior_tags: Array.isArray(c.behavior_tags) ? c.behavior_tags : [],
+      });
+    }
+  }
+
+  const reportCountByStudent = new Map<string, number>();
+  if (!reportsRes.error) {
+    for (const r of reportsRes.data ?? []) {
+      reportCountByStudent.set(
+        r.student_id,
+        (reportCountByStudent.get(r.student_id) ?? 0) + 1
+      );
+    }
+  }
 
   const unlockedModuleIds = new Set(
     (rulesRes.data ?? [])
@@ -79,6 +134,7 @@ async function StudentsLoader({
   const rows: StudentEnrollmentRow[] = (enrollmentsRes.data ?? []).map((e) => {
     const profile =
       e.profiles && !Array.isArray(e.profiles) ? e.profiles : null;
+    const crm = crmMap.get(e.student_id);
     const completed = completedByStudent.get(e.student_id) ?? 0;
     const percent =
       totalUnlocked > 0 ? Math.round((completed / totalUnlocked) * 100) : 0;
@@ -94,6 +150,12 @@ async function StudentsLoader({
       progress_percent: percent,
       completed_lessons: completed,
       total_unlocked_lessons: totalUnlocked,
+      student_alias: crm?.student_alias ?? "",
+      parent_name: crm?.parent_name ?? "",
+      parent_phone: crm?.parent_phone ?? "",
+      private_notes: crm?.private_notes ?? e.teacher_note ?? "",
+      behavior_tags: crm?.behavior_tags ?? [],
+      report_count: reportCountByStudent.get(e.student_id) ?? 0,
     };
   });
 
@@ -103,6 +165,7 @@ async function StudentsLoader({
       inviteCode={classroom.invite_code}
       requireApproval={classroom.require_approval}
       enrollments={rows}
+      migration013Missing={migration013Missing}
     />
   );
 }

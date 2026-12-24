@@ -12,6 +12,11 @@ import {
   Users,
 } from "lucide-react";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
+import {
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -47,7 +52,9 @@ type StudioDashboardData =
       activeClassrooms: DashboardActiveClassroom[];
     };
 
-async function getStudioDashboardData(): Promise<StudioDashboardData> {
+async function getStudioDashboardData(
+  preferredWorkspaceId: string | null
+): Promise<StudioDashboardData> {
   "use cache: private";
   cacheLife({ stale: 60 });
 
@@ -55,20 +62,18 @@ async function getStudioDashboardData(): Promise<StudioDashboardData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, workspaces ( id, name )")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
 
-  if (!membership) return { status: "no_workspace" };
+  if (!wsContext.activeWorkspace) return { status: "no_workspace" };
 
-  const workspaceId = membership.workspace_id;
-  const workspaceName =
-    membership.workspaces && !Array.isArray(membership.workspaces)
-      ? membership.workspaces.name
-      : "Teacher Studio";
+  const workspaceId = wsContext.activeWorkspace.id;
+  const workspaceName = wsContext.activeWorkspace.name || "Teacher Studio";
 
   const [coursesRes, classroomsRes] = await Promise.all([
     supabase
@@ -90,7 +95,6 @@ async function getStudioDashboardData(): Promise<StudioDashboardData> {
   const activeRaw = classrooms.filter((c) => c.is_active);
   const classroomIds = classrooms.map((c) => c.id);
 
-  // Compute pending enrollments directly from the already-fetched classrooms[].enrollments
   let pendingEnrollmentsCount = 0;
   for (const c of classrooms) {
     const enr = Array.isArray(c.enrollments) ? c.enrollments : [];
@@ -192,12 +196,13 @@ async function getStudioDashboardData(): Promise<StudioDashboardData> {
 }
 
 async function StudioDashboardLoader() {
-  const data = await getStudioDashboardData();
+  const preferredWorkspaceId = await getActiveWorkspaceCookie();
+  const data = await getStudioDashboardData(preferredWorkspaceId);
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio");
   }
   if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
+    return null;
   }
 
   const kpiCards = [

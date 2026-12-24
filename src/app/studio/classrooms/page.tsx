@@ -2,6 +2,11 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { resolveUserAccess } from "@/lib/auth/rbac";
+import {
+  getActiveWorkspaceCookie,
+  resolveStudioWorkspaceContext,
+} from "@/lib/auth/active-workspace";
 import {
   ClassroomsClient,
   type ClassroomListItem,
@@ -19,7 +24,9 @@ type StudioClassroomsData =
       classrooms: ClassroomListItem[];
     };
 
-async function getStudioClassroomsData(): Promise<StudioClassroomsData> {
+async function getStudioClassroomsData(
+  preferredWorkspaceId: string | null
+): Promise<StudioClassroomsData> {
   "use cache: private";
   cacheLife({ stale: 60 });
 
@@ -27,20 +34,22 @@ async function getStudioClassroomsData(): Promise<StudioClassroomsData> {
   const user = await getClaimsUser(supabase);
   if (!user) return { status: "unauthenticated" };
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role, workspace_id")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const access = await resolveUserAccess(supabase, user.id);
+  const wsContext = await resolveStudioWorkspaceContext(
+    supabase,
+    user.id,
+    access.systemRole,
+    preferredWorkspaceId
+  );
 
-  if (!membership) return { status: "no_workspace" };
+  const workspace = wsContext.activeWorkspace;
+  if (!workspace) return { status: "no_workspace" };
 
   const [coursesRes, classroomsRes] = await Promise.all([
     supabase
       .from("courses")
       .select("id, title")
-      .eq("workspace_id", membership.workspace_id)
+      .eq("workspace_id", workspace.id)
       .eq("is_archived", false)
       .order("title", { ascending: true }),
     supabase
@@ -48,7 +57,7 @@ async function getStudioClassroomsData(): Promise<StudioClassroomsData> {
       .select(
         "id, name, description, course_id, invite_code, require_approval, is_active, courses ( title ), enrollments ( status )"
       )
-      .eq("workspace_id", membership.workspace_id)
+      .eq("workspace_id", workspace.id)
       .order("created_at", { ascending: false }),
   ]);
 
@@ -72,20 +81,24 @@ async function getStudioClassroomsData(): Promise<StudioClassroomsData> {
 
   return {
     status: "ok",
-    workspaceId: membership.workspace_id,
-    canEdit: membership.role === "owner",
+    workspaceId: workspace.id,
+    canEdit:
+      access.isPlatformAdmin ||
+      workspace.role === "owner" ||
+      workspace.role === "co_teacher",
     courses: coursesRes.data ?? [],
     classrooms,
   };
 }
 
 async function StudioClassroomsLoader() {
-  const data = await getStudioClassroomsData();
+  const preferredWorkspaceId = await getActiveWorkspaceCookie();
+  const data = await getStudioClassroomsData(preferredWorkspaceId);
   if (data.status === "unauthenticated") {
     redirect("/login?redirect=%2Fstudio%2Fclassrooms");
   }
   if (data.status === "no_workspace") {
-    redirect("/learn/become-teacher");
+    return null;
   }
 
   return (

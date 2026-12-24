@@ -369,6 +369,71 @@ export type Database = {
           },
         ]
       }
+      classroom_student_profiles: {
+        Row: {
+          behavior_tags: string[]
+          classroom_id: string
+          created_at: string
+          enrollment_id: string
+          parent_name: string | null
+          parent_phone: string | null
+          private_notes: string | null
+          student_alias: string | null
+          student_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          behavior_tags?: string[]
+          classroom_id: string
+          created_at?: string
+          enrollment_id: string
+          parent_name?: string | null
+          parent_phone?: string | null
+          private_notes?: string | null
+          student_alias?: string | null
+          student_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          behavior_tags?: string[]
+          classroom_id?: string
+          created_at?: string
+          enrollment_id?: string
+          parent_name?: string | null
+          parent_phone?: string | null
+          private_notes?: string | null
+          student_alias?: string | null
+          student_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_student_profiles_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_student_profiles_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_student_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classrooms: {
         Row: {
           course_id: string
@@ -954,6 +1019,7 @@ export type Database = {
           selected_pet_id: string
           suspended_at: string | null
           suspended_reason: string | null
+          system_role: string
           updated_at: string
           xp_total: number
         }
@@ -973,6 +1039,7 @@ export type Database = {
           selected_pet_id?: string
           suspended_at?: string | null
           suspended_reason?: string | null
+          system_role?: string
           updated_at?: string
           xp_total?: number
         }
@@ -991,6 +1058,7 @@ export type Database = {
           selected_pet_id?: string
           suspended_at?: string | null
           suspended_reason?: string | null
+          system_role?: string
           updated_at?: string
           xp_total?: number
         }
@@ -1219,6 +1287,92 @@ export type Database = {
           },
           {
             foreignKeyName: "student_mistakes_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_progress_reports: {
+        Row: {
+          attendance_summary: string | null
+          author_id: string | null
+          classroom_id: string
+          created_at: string
+          enrollment_id: string | null
+          id: string
+          improvements: string | null
+          overall_rating: number
+          parent_message: string | null
+          period_label: string
+          report_date: string
+          sent_at: string | null
+          sent_via: string | null
+          skill_ratings_json: NonNullable<Json>
+          status: string
+          strengths: string | null
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_summary?: string | null
+          author_id?: string | null
+          classroom_id: string
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          improvements?: string | null
+          overall_rating?: number
+          parent_message?: string | null
+          period_label: string
+          report_date?: string
+          sent_at?: string | null
+          sent_via?: string | null
+          skill_ratings_json?: NonNullable<Json>
+          status?: string
+          strengths?: string | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          attendance_summary?: string | null
+          author_id?: string | null
+          classroom_id?: string
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          improvements?: string | null
+          overall_rating?: number
+          parent_message?: string | null
+          period_label?: string
+          report_date?: string
+          sent_at?: string | null
+          sent_via?: string | null
+          skill_ratings_json?: NonNullable<Json>
+          status?: string
+          strengths?: string | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_progress_reports_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1689,6 +1843,56 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_classroom: {
+        Args: {
+          p_course_id: string
+          p_invite_code: string
+          p_is_active?: boolean
+          p_name: string
+          p_require_approval?: boolean
+        }
+        Returns: string
+      }
+      admin_create_course: {
+        Args: {
+          p_description?: string | null
+          p_level_tag?: string | null
+          p_subject_type?: Database["public"]["Enums"]["subject_type"]
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      admin_create_workspace: {
+        Args: {
+          p_bio?: string | null
+          p_default_subject?: Database["public"]["Enums"]["subject_type"]
+          p_name: string
+          p_owner_id: string
+          p_slug: string
+        }
+        Returns: string
+      }
+      admin_delete_classroom: {
+        Args: { p_classroom_id: string }
+        Returns: boolean
+      }
+      admin_delete_course: {
+        Args: { p_course_id: string }
+        Returns: boolean
+      }
+      admin_delete_user_profile: {
+        Args: { p_target_user_id: string }
+        Returns: boolean
+      }
+      admin_delete_workspace: {
+        Args: { p_workspace_id: string }
+        Returns: boolean
+      }
+      admin_remove_workspace_member: {
+        Args: { p_user_id: string; p_workspace_id: string }
+        Returns: boolean
+      }
       admin_set_classroom_active: {
         Args: { p_classroom_id: string; p_is_active: boolean }
         Returns: boolean
@@ -1704,6 +1908,57 @@ export type Database = {
           p_target_user_id: string
         }
         Returns: boolean
+      }
+      admin_update_classroom: {
+        Args: {
+          p_classroom_id: string
+          p_invite_code: string
+          p_is_active: boolean
+          p_name: string
+          p_require_approval: boolean
+        }
+        Returns: boolean
+      }
+      admin_update_course: {
+        Args: {
+          p_course_id: string
+          p_description?: string | null
+          p_is_archived?: boolean
+          p_level_tag?: string | null
+          p_subject_type: Database["public"]["Enums"]["subject_type"]
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: boolean
+      }
+      admin_update_user_profile: {
+        Args: {
+          p_full_name: string
+          p_selected_pet_id?: string | null
+          p_system_role: string
+          p_target_user_id: string
+          p_xp_total?: number | null
+        }
+        Returns: boolean
+      }
+      admin_update_workspace: {
+        Args: {
+          p_bio?: string | null
+          p_default_subject: Database["public"]["Enums"]["subject_type"]
+          p_name: string
+          p_owner_id: string
+          p_slug: string
+          p_workspace_id: string
+        }
+        Returns: boolean
+      }
+      admin_upsert_workspace_member: {
+        Args: {
+          p_role: Database["public"]["Enums"]["workspace_role"]
+          p_user_email: string
+          p_workspace_id: string
+        }
+        Returns: string
       }
       approve_teacher_request: {
         Args: { p_admin_note?: string | null; p_request_id: string }
@@ -1921,6 +2176,20 @@ export type Database = {
           is_mastered: boolean
         }[]
       }
+      get_my_system_role: { Args: Record<string, never>; Returns: string }
+      teacher_add_student_by_email: {
+        Args: {
+          p_classroom_id: string
+          p_email: string
+          p_parent_name?: string | null
+          p_parent_phone?: string | null
+          p_student_alias?: string | null
+        }
+        Returns: {
+          enrollment_id: string
+          student_id: string
+        }[]
+      }
       user_has_any_workspace: {
         Args: { p_user_id?: string }
         Returns: boolean
@@ -1950,7 +2219,7 @@ export type Database = {
         | "submitted"
         | "graded"
         | "redo_requested"
-      workspace_role: "owner" | "ta"
+      workspace_role: "owner" | "co_teacher" | "ta"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2104,7 +2373,7 @@ export const Constants = {
         "graded",
         "redo_requested",
       ],
-      workspace_role: ["owner", "ta"],
+      workspace_role: ["owner", "co_teacher", "ta"],
     },
   },
 } as const

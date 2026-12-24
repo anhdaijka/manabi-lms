@@ -98,6 +98,56 @@ export async function toggleStudyAudioPresetAction(input: {
   return { ok: true, data: null };
 }
 
+export async function updateStudyAudioPresetAction(input: {
+  id: string;
+  title: string;
+  source_url: string;
+  mood_tag: string;
+  sort_order?: number;
+  is_active: boolean;
+}): Promise<ActionResult> {
+  const auth = await assertPlatformAdmin();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const validated = StudyAudioPresetInputSchema.safeParse({
+    title: input.title,
+    source_url: input.source_url,
+    mood_tag: input.mood_tag,
+    sort_order: input.sort_order ?? 0,
+  });
+  if (!validated.success) {
+    return {
+      ok: false,
+      error: validated.error.issues[0]?.message ?? "Dữ liệu không hợp lệ.",
+    };
+  }
+
+  const parsedUrl = parseStudyAudioUrl(validated.data.source_url);
+  if (!parsedUrl.ok) {
+    return { ok: false, error: parsedUrl.error };
+  }
+
+  const { error } = await auth.supabase
+    .from("study_audio_presets")
+    .update({
+      title: validated.data.title,
+      provider: parsedUrl.data.provider,
+      source_url: parsedUrl.data.sourceUrl,
+      embed_url: parsedUrl.data.embedUrl,
+      mood_tag: validated.data.mood_tag,
+      sort_order: validated.data.sort_order,
+      is_active: input.is_active,
+    })
+    .eq("id", input.id);
+
+  if (error) {
+    return { ok: false, error: "Không thể cập nhật kênh nhạc." };
+  }
+
+  revalidatePath("/admin");
+  return { ok: true, data: null };
+}
+
 export async function deleteStudyAudioPresetAction(input: {
   id: string;
 }): Promise<ActionResult> {
@@ -116,3 +166,4 @@ export async function deleteStudyAudioPresetAction(input: {
   revalidatePath("/admin");
   return { ok: true, data: null };
 }
+

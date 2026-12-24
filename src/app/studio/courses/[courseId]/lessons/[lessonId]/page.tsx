@@ -52,14 +52,22 @@ async function LessonStudioLoader({
     notFound();
   }
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", course.workspace_id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [membershipRes, adminRes] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", course.workspace_id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase.rpc("is_platform_admin"),
+  ]);
 
-  if (!membership) notFound();
+  const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+  if (!membershipRes.data && !isPlatformAdmin) notFound();
+  const canEditLesson =
+    isPlatformAdmin ||
+    membershipRes.data?.role === "owner" ||
+    membershipRes.data?.role === "co_teacher";
 
   const [blocksRes, deckRes, assignmentsRes] = await Promise.all([
     supabase
@@ -221,7 +229,7 @@ async function LessonStudioLoader({
       }
       moduleTitle={mod.title}
       skillTags={skillTags}
-      canEdit={membership.role === "owner"}
+      canEdit={canEditLesson}
       lesson={{
         id: lesson.id,
         title: lesson.title,

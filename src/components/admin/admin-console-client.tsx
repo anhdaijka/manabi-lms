@@ -19,10 +19,10 @@ import {
   LogOut,
   Menu,
   Music,
+  Pencil,
   Plus,
   Presentation,
   Search,
-  Shield,
   ShieldCheck,
   Trash2,
   Unlock,
@@ -35,6 +35,7 @@ import { signOutAction } from "@/lib/actions/auth";
 import {
   approveTeacherRequestAction,
   createTeacherInviteCodeAction,
+  deleteTeacherInviteCodeAction,
   rejectTeacherRequestAction,
   toggleTeacherInviteCodeAction,
 } from "@/lib/actions/teacher-access";
@@ -44,12 +45,19 @@ import {
   toggleStudyAudioPresetAction,
 } from "@/lib/actions/study-audio";
 import {
+  adminDeleteClassroomAction,
+  adminDeleteCourseAction,
+  adminDeleteUserProfileAction,
+  adminDeleteWorkspaceAction,
   adminSetClassroomActiveAction,
-  adminSetUserRoleAction,
   adminSetUserSuspendedAction,
 } from "@/lib/actions/admin-management";
 import { MASCOT_MAP, type MascotId } from "@/lib/constants/mascots";
-import type { SubjectType } from "@/lib/schemas/contracts";
+import type {
+  SubjectType,
+  SystemRole,
+  WorkspaceRole,
+} from "@/lib/schemas/contracts";
 import { PixelLogo } from "@/components/shared/pixel-logo";
 import { PixelFlag } from "@/components/shared/pixel-flag";
 import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
@@ -58,6 +66,16 @@ import {
   type DailyGrowthPoint,
   type LanguageDistributionPoint,
 } from "@/components/admin/admin-analytics-charts";
+import {
+  ClassroomCrudModal,
+  ConfirmDeleteModal,
+  CourseCrudModal,
+  EditInviteCodeModal,
+  EditStudyAudioModal,
+  EditUserModal,
+  WorkspaceCrudModal,
+  WorkspaceMembersModal,
+} from "@/components/admin/admin-crud-modals";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,6 +140,7 @@ export interface AdminUserItem {
   id: string;
   email: string;
   full_name: string;
+  system_role: SystemRole;
   is_platform_admin: boolean;
   is_suspended: boolean;
   suspended_reason: string | null;
@@ -131,21 +150,35 @@ export interface AdminUserItem {
   created_at: string;
 }
 
+export interface AdminWorkspaceMemberItem {
+  user_id: string;
+  full_name: string;
+  email: string;
+  role: WorkspaceRole;
+}
+
 export interface AdminWorkspaceItem {
   id: string;
   name: string;
   slug: string;
   default_subject: SubjectType;
+  owner_id: string;
+  bio: string | null;
   owner_name: string;
   owner_email: string;
   course_count: number;
+  members: AdminWorkspaceMemberItem[];
   created_at: string;
 }
 
 export interface AdminCourseItem {
   id: string;
+  workspace_id: string;
   title: string;
   subject_type: SubjectType;
+  level_tag: string | null;
+  description: string | null;
+  is_archived: boolean;
   workspace_name: string;
   classroom_count: number;
   created_at: string;
@@ -153,11 +186,13 @@ export interface AdminCourseItem {
 
 export interface AdminClassroomItem {
   id: string;
+  course_id: string;
   name: string;
   invite_code: string;
   course_title: string;
   workspace_name: string;
   subject_type: SubjectType;
+  require_approval: boolean;
   is_active: boolean;
   student_count: number;
   created_at: string;
@@ -177,7 +212,6 @@ export interface AdminAuditLogItem {
 interface AdminConsoleClientProps {
   currentAdminId: string;
   currentAdminLabel: string;
-  hasWorkspace: boolean;
   requests: AdminTeacherRequestItem[];
   inviteCodes: AdminInviteCodeItem[];
   audioPresets: AdminStudyAudioItem[];
@@ -191,6 +225,7 @@ interface AdminConsoleClientProps {
   growthSeries: DailyGrowthPoint[];
   languageDistribution: LanguageDistributionPoint[];
   migration012Missing: boolean;
+  migration013Missing: boolean;
 }
 
 type AdminSectionId =
@@ -218,6 +253,14 @@ const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
     label: "Gỡ quyền Admin",
     tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
   },
+  update_user: {
+    label: "Sửa tài khoản",
+    tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  },
+  delete_user: {
+    label: "Xóa tài khoản",
+    tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  },
   suspend_user: {
     label: "Khóa tài khoản",
     tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
@@ -226,6 +269,50 @@ const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
     label: "Mở khóa tài khoản",
     tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   },
+  create_workspace: {
+    label: "Tạo Workspace",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  update_workspace: {
+    label: "Sửa Workspace",
+    tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  },
+  delete_workspace: {
+    label: "Xóa Workspace",
+    tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  },
+  upsert_workspace_member: {
+    label: "Cập nhật nhân sự WS",
+    tone: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+  },
+  remove_workspace_member: {
+    label: "Gỡ nhân sự WS",
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  },
+  create_course: {
+    label: "Tạo Khóa học",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  update_course: {
+    label: "Sửa Khóa học",
+    tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  },
+  delete_course: {
+    label: "Xóa Khóa học",
+    tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  },
+  create_classroom: {
+    label: "Tạo Lớp học",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  update_classroom: {
+    label: "Sửa Lớp học",
+    tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  },
+  delete_classroom: {
+    label: "Xóa Lớp học",
+    tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  },
   activate_classroom: {
     label: "Mở lớp học",
     tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
@@ -233,6 +320,10 @@ const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
   deactivate_classroom: {
     label: "Đóng lớp học",
     tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  },
+  approve_teacher: {
+    label: "Duyệt Giáo viên",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   },
 };
 
@@ -254,7 +345,6 @@ function formatDate(iso: string | null): string {
 export function AdminConsoleClient({
   currentAdminId,
   currentAdminLabel,
-  hasWorkspace,
   requests,
   inviteCodes,
   audioPresets,
@@ -268,6 +358,7 @@ export function AdminConsoleClient({
   growthSeries,
   languageDistribution,
   migration012Missing,
+  migration013Missing,
 }: AdminConsoleClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -275,7 +366,7 @@ export function AdminConsoleClient({
   const [activeSection, setActiveSection] = useState<AdminSectionId>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Users search & filter
+  // Users search & filter + CRUD modals
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<
     "all" | "admin" | "teacher" | "student" | "suspended"
@@ -283,12 +374,25 @@ export function AdminConsoleClient({
   const [suspendDialogUser, setSuspendDialogUser] =
     useState<AdminUserItem | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
+  const [editingUser, setEditingUser] = useState<AdminUserItem | null>(null);
 
-  // Academics sub-tab
+  // Academics sub-tab + CRUD modals
   const [academicTab, setAcademicTab] = useState<
     "workspaces" | "courses" | "classrooms"
   >("classrooms");
   const [academicSearch, setAcademicSearch] = useState("");
+  const [wsModalState, setWsModalState] = useState<
+    { mode: "create" } | { mode: "edit"; item: AdminWorkspaceItem } | null
+  >(null);
+  const [wsMembersTargetId, setWsMembersTargetId] = useState<string | null>(
+    null
+  );
+  const [courseModalState, setCourseModalState] = useState<
+    { mode: "create" } | { mode: "edit"; item: AdminCourseItem } | null
+  >(null);
+  const [classroomModalState, setClassroomModalState] = useState<
+    { mode: "create" } | { mode: "edit"; item: AdminClassroomItem } | null
+  >(null);
 
   // Teachers requests & invite codes
   const [reviewingReq, setReviewingReq] = useState<{
@@ -300,11 +404,35 @@ export function AdminConsoleClient({
   const [newNote, setNewNote] = useState("");
   const [newMaxUses, setNewMaxUses] = useState("5");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingInviteCode, setEditingInviteCode] =
+    useState<AdminInviteCodeItem | null>(null);
 
-  // Audio presets form
+  // Audio presets form + edit modal
   const [audioTitle, setAudioTitle] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
   const [audioMood, setAudioMood] = useState("Lofi Chill");
+  const [editingAudio, setEditingAudio] = useState<AdminStudyAudioItem | null>(
+    null
+  );
+
+  // Unified destructive delete confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: "user"; item: AdminUserItem }
+    | { kind: "workspace"; item: AdminWorkspaceItem }
+    | { kind: "course"; item: AdminCourseItem }
+    | { kind: "classroom"; item: AdminClassroomItem }
+    | { kind: "invite_code"; item: AdminInviteCodeItem }
+    | { kind: "audio"; item: AdminStudyAudioItem }
+    | null
+  >(null);
+
+  const activeMembersWorkspace = useMemo(
+    () =>
+      wsMembersTargetId
+        ? workspaces.find((w) => w.id === wsMembersTargetId) ?? null
+        : null,
+    [workspaces, wsMembersTargetId]
+  );
 
   const pendingReqCount = useMemo(
     () => requests.filter((r) => r.status === "pending").length,
@@ -319,14 +447,11 @@ export function AdminConsoleClient({
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
     return users.filter((u) => {
-      if (userRoleFilter === "admin" && !u.is_platform_admin) return false;
-      if (userRoleFilter === "teacher" && !u.has_workspace) return false;
-      if (
-        userRoleFilter === "student" &&
-        (u.is_platform_admin || u.has_workspace)
-      ) {
+      if (userRoleFilter === "admin" && u.system_role !== "admin") return false;
+      if (userRoleFilter === "teacher" && u.system_role !== "teacher")
         return false;
-      }
+      if (userRoleFilter === "student" && u.system_role !== "student")
+        return false;
       if (userRoleFilter === "suspended" && !u.is_suspended) return false;
       if (!q) return true;
       return (
@@ -391,21 +516,54 @@ export function AdminConsoleClient({
   const activeNavMeta =
     NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
-  function handleToggleAdmin(user: AdminUserItem) {
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
     startTransition(async () => {
-      const res = await adminSetUserRoleAction({
-        targetUserId: user.id,
-        isAdmin: !user.is_platform_admin,
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
+      if (target.kind === "user") {
+        const res = await adminDeleteUserProfileAction(target.item.id);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa tài khoản ${target.item.full_name || target.item.email}`);
+      } else if (target.kind === "workspace") {
+        const res = await adminDeleteWorkspaceAction(target.item.id);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa Workspace "${target.item.name}"`);
+      } else if (target.kind === "course") {
+        const res = await adminDeleteCourseAction(target.item.id);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa khóa học "${target.item.title}"`);
+      } else if (target.kind === "classroom") {
+        const res = await adminDeleteClassroomAction(target.item.id);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa lớp học "${target.item.name}"`);
+      } else if (target.kind === "invite_code") {
+        const res = await deleteTeacherInviteCodeAction(target.item.id);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa mã mời ${target.item.code}`);
+      } else if (target.kind === "audio") {
+        const res = await deleteStudyAudioPresetAction({ id: target.item.id });
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        toast.success(`Đã xóa kênh "${target.item.title}"`);
       }
-      toast.success(
-        !user.is_platform_admin
-          ? `Đã cấp quyền Admin cho ${user.full_name || user.email}`
-          : `Đã gỡ quyền Admin khỏi ${user.full_name || user.email}`
-      );
+      setDeleteTarget(null);
       router.refresh();
     });
   }
@@ -568,18 +726,6 @@ export function AdminConsoleClient({
     });
   }
 
-  function handleDeleteAudio(item: AdminStudyAudioItem) {
-    startTransition(async () => {
-      const res = await deleteStudyAudioPresetAction({ id: item.id });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`Đã xóa kênh "${item.title}".`);
-      router.refresh();
-    });
-  }
-
   function renderSidebarBody(onSelect?: () => void) {
     return (
       <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -642,30 +788,18 @@ export function AdminConsoleClient({
           })}
         </nav>
 
-        {/* Bottom Portal Links & Account */}
+        {/* Bottom Portal Links & Account — Admin uses /admin & /studio only */}
         <div className="border-t border-sidebar-border p-3 space-y-2">
           <Link
-            href="/learn"
+            href="/studio"
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
               "w-full justify-start gap-2 min-h-9"
             )}
           >
-            <GraduationCap className="h-4 w-4 text-primary" />
-            Cổng Học sinh
+            <Presentation className="h-4 w-4 text-primary" />
+            Teacher Studio
           </Link>
-          {hasWorkspace && (
-            <Link
-              href="/studio"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "w-full justify-start gap-2 min-h-9"
-              )}
-            >
-              <Presentation className="h-4 w-4 text-indigo-500" />
-              Teacher Studio
-            </Link>
-          )}
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-sidebar-border">
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-foreground">
@@ -752,21 +886,19 @@ export function AdminConsoleClient({
 
         {/* Active Module Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {migration012Missing && (
+          {(migration012Missing || migration013Missing) && (
             <div className="flex items-start gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
               <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-semibold">
-                  Cần chạy SQL Migration 012 trên Supabase để mở khóa đầy đủ Quản trị
+                  Cần cập nhật SQL Migration mới nhất trên Supabase để kích hoạt toàn bộ Full CRUD & RBAC
                 </p>
                 <p className="text-xs opacity-90">
-                  Các tính năng mới như danh sách toàn bộ người dùng, phân quyền
-                  Admin, khóa tài khoản, đóng/mở lớp học và Nhật ký hệ thống cần
-                  bạn dán file{" "}
+                  Hãy chạy file{" "}
                   <code className="rounded bg-background/60 px-1.5 py-0.5 font-mono">
-                    docs/migrations/012_admin_mascot_xp_and_lesson_chat.sql
+                    docs/migrations/013_rbac_ownership_admin_crud_and_student_crm.sql
                   </code>{" "}
-                  vào Supabase SQL Editor.
+                  (và 012 nếu chưa chạy) trong Supabase SQL Editor.
                 </p>
               </div>
             </div>
@@ -1030,20 +1162,20 @@ export function AdminConsoleClient({
                               </td>
                               <td className="px-4 py-3">
                                 <div className="flex flex-wrap gap-1">
-                                  {u.is_platform_admin && (
+                                  {u.system_role === "admin" && (
                                     <Badge className="bg-indigo-600 text-white hover:bg-indigo-600 text-[11px]">
                                       Admin
                                     </Badge>
                                   )}
-                                  {u.has_workspace && (
+                                  {u.system_role === "teacher" && (
                                     <Badge
                                       variant="secondary"
-                                      className="text-[11px]"
+                                      className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px]"
                                     >
                                       Giáo viên
                                     </Badge>
                                   )}
-                                  {!u.is_platform_admin && !u.has_workspace && (
+                                  {u.system_role === "student" && (
                                     <Badge
                                       variant="outline"
                                       className="text-[11px]"
@@ -1094,15 +1226,12 @@ export function AdminConsoleClient({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    disabled={
-                                      isPending ||
-                                      (isSelf && u.is_platform_admin)
-                                    }
-                                    onClick={() => handleToggleAdmin(u)}
+                                    disabled={isPending}
+                                    onClick={() => setEditingUser(u)}
                                     className="h-8 text-xs gap-1"
                                   >
-                                    <Shield className="h-3.5 w-3.5" />
-                                    {u.is_platform_admin ? "Gỡ Admin" : "Cấp Admin"}
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Sửa
                                   </Button>
                                   <Button
                                     type="button"
@@ -1118,13 +1247,13 @@ export function AdminConsoleClient({
                                     className={cn(
                                       "h-8 text-xs gap-1",
                                       !u.is_suspended &&
-                                        "text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                                        "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
                                     )}
                                   >
                                     {u.is_suspended ? (
                                       <>
                                         <Unlock className="h-3.5 w-3.5" />
-                                        Mở khóa
+                                        Mở
                                       </>
                                     ) : (
                                       <>
@@ -1132,6 +1261,19 @@ export function AdminConsoleClient({
                                         Khóa
                                       </>
                                     )}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={isPending || isSelf}
+                                    onClick={() =>
+                                      setDeleteTarget({ kind: "user", item: u })
+                                    }
+                                    className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                                    title="Xóa hồ sơ tài khoản"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
                                   </Button>
                                 </div>
                               </td>
@@ -1160,7 +1302,7 @@ export function AdminConsoleClient({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 clay-card p-3.5">
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {(
                     [
                       {
@@ -1193,14 +1335,51 @@ export function AdminConsoleClient({
                   ))}
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={academicSearch}
-                    onChange={(e) => setAcademicSearch(e.target.value)}
-                    placeholder="Lọc nhanh..."
-                    className="pl-9 h-9"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-56">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={academicSearch}
+                      onChange={(e) => setAcademicSearch(e.target.value)}
+                      placeholder="Lọc nhanh..."
+                      className="pl-9 h-9"
+                    />
+                  </div>
+                  {academicTab === "classrooms" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={courses.length === 0}
+                      onClick={() => setClassroomModalState({ mode: "create" })}
+                      className="h-9 gap-1.5 shrink-0"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Tạo Lớp học
+                    </Button>
+                  )}
+                  {academicTab === "courses" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={workspaces.length === 0}
+                      onClick={() => setCourseModalState({ mode: "create" })}
+                      className="h-9 gap-1.5 shrink-0"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Tạo Khóa học
+                    </Button>
+                  )}
+                  {academicTab === "workspaces" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setWsModalState({ mode: "create" })}
+                      className="h-9 gap-1.5 shrink-0"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Tạo Workspace
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -1216,7 +1395,7 @@ export function AdminConsoleClient({
                           <th className="px-4 py-3">Khóa học / Workspace</th>
                           <th className="px-4 py-3">Học viên</th>
                           <th className="px-4 py-3">Trạng thái</th>
-                          <th className="px-4 py-3 text-right">Điều khiển</th>
+                          <th className="px-4 py-3 text-right">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -1278,26 +1457,60 @@ export function AdminConsoleClient({
                                 )}
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={isPending}
-                                  onClick={() => handleToggleClassroom(cls)}
-                                  className="h-8 text-xs gap-1"
-                                >
-                                  {cls.is_active ? (
-                                    <>
-                                      <Lock className="h-3.5 w-3.5" />
-                                      Tạm đóng
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Unlock className="h-3.5 w-3.5" />
-                                      Mở lại
-                                    </>
-                                  )}
-                                </Button>
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setClassroomModalState({
+                                        mode: "edit",
+                                        item: cls,
+                                      })
+                                    }
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Sửa
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isPending}
+                                    onClick={() => handleToggleClassroom(cls)}
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    {cls.is_active ? (
+                                      <>
+                                        <Lock className="h-3.5 w-3.5" />
+                                        Đóng
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Unlock className="h-3.5 w-3.5" />
+                                        Mở
+                                      </>
+                                    )}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        kind: "classroom",
+                                        item: cls,
+                                      })
+                                    }
+                                    className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                                    title="Xóa lớp học"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
                               </td>
                             </tr>
                           ))
@@ -1318,33 +1531,95 @@ export function AdminConsoleClient({
                           <th className="px-4 py-3">Khóa học</th>
                           <th className="px-4 py-3">Ngôn ngữ</th>
                           <th className="px-4 py-3">Workspace</th>
-                          <th className="px-4 py-3">Số lớp đang mở</th>
+                          <th className="px-4 py-3">Số lớp</th>
                           <th className="px-4 py-3">Ngày tạo</th>
+                          <th className="px-4 py-3 text-right">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
-                        {filteredCourses.map((c) => (
-                          <tr key={c.id} className="hover:bg-muted/35">
-                            <td className="px-4 py-3 font-semibold text-foreground">
-                              {c.title}
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <span className="inline-flex items-center gap-1.5 text-foreground">
-                                <PixelFlag subject={c.subject_type} size="sm" />
-                                {SUBJECT_LABELS[c.subject_type] ?? c.subject_type}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-xs text-muted-foreground">
-                              {c.workspace_name}
-                            </td>
-                            <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
-                              {c.classroom_count}
-                            </td>
-                            <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
-                              {formatDate(c.created_at)}
+                        {filteredCourses.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="px-4 py-10 text-center text-xs text-muted-foreground"
+                            >
+                              Chưa có khóa học nào.
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          filteredCourses.map((c) => (
+                            <tr key={c.id} className="hover:bg-muted/35">
+                              <td className="px-4 py-3">
+                                <p className="font-semibold text-foreground">
+                                  {c.title}
+                                </p>
+                                <div className="mt-0.5 flex items-center gap-1.5">
+                                  {c.level_tag && (
+                                    <Badge variant="outline" className="text-[10px]">
+                                      {c.level_tag}
+                                    </Badge>
+                                  )}
+                                  {c.is_archived && (
+                                    <Badge variant="secondary" className="text-[10px]">
+                                      Lưu trữ
+                                    </Badge>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <span className="inline-flex items-center gap-1.5 text-foreground">
+                                  <PixelFlag subject={c.subject_type} size="sm" />
+                                  {SUBJECT_LABELS[c.subject_type] ?? c.subject_type}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-muted-foreground">
+                                {c.workspace_name}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
+                                {c.classroom_count}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                                {formatDate(c.created_at)}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setCourseModalState({
+                                        mode: "edit",
+                                        item: c,
+                                      })
+                                    }
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Sửa
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        kind: "course",
+                                        item: c,
+                                      })
+                                    }
+                                    className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                                    title="Xóa khóa học"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -1360,48 +1635,104 @@ export function AdminConsoleClient({
                         <tr>
                           <th className="px-4 py-3">Workspace</th>
                           <th className="px-4 py-3">Chủ sở hữu</th>
-                          <th className="px-4 py-3">Bộ môn chính</th>
-                          <th className="px-4 py-3">Số khóa học</th>
+                          <th className="px-4 py-3">Bộ môn</th>
+                          <th className="px-4 py-3">Khóa / Nhân sự</th>
                           <th className="px-4 py-3">Ngày tạo</th>
+                          <th className="px-4 py-3 text-right">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
-                        {filteredWorkspaces.map((w) => (
-                          <tr key={w.id} className="hover:bg-muted/35">
-                            <td className="px-4 py-3">
-                              <p className="font-semibold text-foreground">
-                                {w.name}
-                              </p>
-                              <p className="font-mono text-xs text-muted-foreground">
-                                /{w.slug}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <p className="font-medium text-foreground">
-                                {w.owner_name}
-                              </p>
-                              <p className="text-muted-foreground">
-                                {w.owner_email}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <span className="inline-flex items-center gap-1.5 text-foreground">
-                                <PixelFlag
-                                  subject={w.default_subject}
-                                  size="sm"
-                                />
-                                {SUBJECT_LABELS[w.default_subject] ??
-                                  w.default_subject}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
-                              {w.course_count}
-                            </td>
-                            <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
-                              {formatDate(w.created_at)}
+                        {filteredWorkspaces.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="px-4 py-10 text-center text-xs text-muted-foreground"
+                            >
+                              Chưa có Workspace nào.
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          filteredWorkspaces.map((w) => (
+                            <tr key={w.id} className="hover:bg-muted/35">
+                              <td className="px-4 py-3">
+                                <p className="font-semibold text-foreground">
+                                  {w.name}
+                                </p>
+                                <p className="font-mono text-xs text-muted-foreground">
+                                  /{w.slug}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <p className="font-medium text-foreground">
+                                  {w.owner_name}
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {w.owner_email}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <span className="inline-flex items-center gap-1.5 text-foreground">
+                                  <PixelFlag
+                                    subject={w.default_subject}
+                                    size="sm"
+                                  />
+                                  {SUBJECT_LABELS[w.default_subject] ??
+                                    w.default_subject}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
+                                {w.course_count} khóa · {w.members.length} GV
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                                {formatDate(w.created_at)}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isPending}
+                                    onClick={() => setWsMembersTargetId(w.id)}
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    <Users className="h-3.5 w-3.5" />
+                                    Nhân sự
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setWsModalState({ mode: "edit", item: w })
+                                    }
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Sửa
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        kind: "workspace",
+                                        item: w,
+                                      })
+                                    }
+                                    className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                                    title="Xóa Workspace"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -1636,7 +1967,18 @@ export function AdminConsoleClient({
                               ) : (
                                 <Copy className="h-3.5 w-3.5" />
                               )}
-                              Sao chép
+                              Copy
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => setEditingInviteCode(code)}
+                              className="h-8 gap-1 text-xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Sửa
                             </Button>
                             <Button
                               type="button"
@@ -1646,7 +1988,23 @@ export function AdminConsoleClient({
                               onClick={() => handleToggleInvite(code)}
                               className="h-8 text-xs"
                             >
-                              {code.is_active ? "Tắt mã" : "Bật lại"}
+                              {code.is_active ? "Tắt" : "Bật"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "invite_code",
+                                  item: code,
+                                })
+                              }
+                              className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                              title="Xóa mã mời"
+                            >
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
@@ -1772,6 +2130,17 @@ export function AdminConsoleClient({
                               variant="outline"
                               size="sm"
                               disabled={isPending}
+                              onClick={() => setEditingAudio(item)}
+                              className="h-8 text-xs gap-1"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Sửa
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
                               onClick={() => handleToggleAudio(item)}
                               className="h-8 text-xs"
                             >
@@ -1782,7 +2151,9 @@ export function AdminConsoleClient({
                               variant="ghost"
                               size="icon"
                               disabled={isPending}
-                              onClick={() => handleDeleteAudio(item)}
+                              onClick={() =>
+                                setDeleteTarget({ kind: "audio", item })
+                              }
                               className="h-8 w-8 text-muted-foreground hover:text-rose-500"
                               title="Xóa kênh nhạc"
                             >
@@ -1990,6 +2361,116 @@ export function AdminConsoleClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Full CRUD Modals */}
+      {editingUser && (
+        <EditUserModal
+          key={editingUser.id}
+          user={editingUser}
+          isSelf={editingUser.id === currentAdminId}
+          onClose={() => setEditingUser(null)}
+        />
+      )}
+
+      {wsModalState && (
+        <WorkspaceCrudModal
+          key={
+            wsModalState.mode === "edit" ? wsModalState.item.id : "new-workspace"
+          }
+          workspace={wsModalState.mode === "edit" ? wsModalState.item : null}
+          users={users}
+          defaultOwnerId={currentAdminId}
+          onClose={() => setWsModalState(null)}
+        />
+      )}
+
+      {activeMembersWorkspace && (
+        <WorkspaceMembersModal
+          key={activeMembersWorkspace.id}
+          workspace={activeMembersWorkspace}
+          onClose={() => setWsMembersTargetId(null)}
+        />
+      )}
+
+      {courseModalState && (
+        <CourseCrudModal
+          key={
+            courseModalState.mode === "edit"
+              ? courseModalState.item.id
+              : "new-course"
+          }
+          course={courseModalState.mode === "edit" ? courseModalState.item : null}
+          workspaces={workspaces}
+          onClose={() => setCourseModalState(null)}
+        />
+      )}
+
+      {classroomModalState && (
+        <ClassroomCrudModal
+          key={
+            classroomModalState.mode === "edit"
+              ? classroomModalState.item.id
+              : "new-classroom"
+          }
+          classroom={
+            classroomModalState.mode === "edit"
+              ? classroomModalState.item
+              : null
+          }
+          courses={courses}
+          onClose={() => setClassroomModalState(null)}
+        />
+      )}
+
+      {editingInviteCode && (
+        <EditInviteCodeModal
+          key={editingInviteCode.id}
+          code={editingInviteCode}
+          onClose={() => setEditingInviteCode(null)}
+        />
+      )}
+
+      {editingAudio && (
+        <EditStudyAudioModal
+          key={editingAudio.id}
+          audio={editingAudio}
+          onClose={() => setEditingAudio(null)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          title={
+            deleteTarget.kind === "user"
+              ? "Xóa hồ sơ tài khoản?"
+              : deleteTarget.kind === "workspace"
+                ? "Xóa Workspace này?"
+                : deleteTarget.kind === "course"
+                  ? "Xóa Khóa học này?"
+                  : deleteTarget.kind === "classroom"
+                    ? "Xóa Lớp học này?"
+                    : deleteTarget.kind === "invite_code"
+                      ? "Xóa Mã mời Giáo viên?"
+                      : "Xóa Kênh Nhạc?"
+          }
+          description={
+            deleteTarget.kind === "user"
+              ? `Hồ sơ "${deleteTarget.item.full_name || deleteTarget.item.email}" và dữ liệu liên quan sẽ bị xóa. Hành động này không thể hoàn tác.`
+              : deleteTarget.kind === "workspace"
+                ? `Toàn bộ khóa học, bài học và lớp học thuộc Workspace "${deleteTarget.item.name}" sẽ bị xóa vĩnh viễn.`
+                : deleteTarget.kind === "course"
+                  ? `Khóa học "${deleteTarget.item.title}" và các lớp học liên kết sẽ bị xóa vĩnh viễn.`
+                  : deleteTarget.kind === "classroom"
+                    ? `Lớp học "${deleteTarget.item.name}", danh sách ghi danh và điểm danh sẽ bị xóa vĩnh viễn.`
+                    : deleteTarget.kind === "invite_code"
+                      ? `Mã mời "${deleteTarget.item.code}" sẽ bị xóa khỏi hệ thống.`
+                      : `Kênh nhạc "${deleteTarget.item.title}" sẽ bị xóa khỏi danh sách phát.`
+          }
+          pending={isPending}
+          onConfirm={handleConfirmDelete}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

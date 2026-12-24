@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { SubjectType } from "@/lib/schemas/contracts";
+import { getHomePortalForRole, resolveUserAccess } from "@/lib/auth/rbac";
+import type {
+  SubjectType,
+  SystemRole,
+  WorkspaceRole,
+} from "@/lib/schemas/contracts";
 import {
   AdminConsoleClient,
   type AdminAuditLogItem,
@@ -12,6 +17,7 @@ import {
   type AdminTeacherRequestItem,
   type AdminUserItem,
   type AdminWorkspaceItem,
+  type AdminWorkspaceMemberItem,
 } from "@/components/admin/admin-console-client";
 import type {
   DailyGrowthPoint,
@@ -37,18 +43,16 @@ async function AdminConsoleLoader() {
     redirect("/login?redirect=%2Fadmin");
   }
 
-  const { data: isAdmin, error: adminErr } = await supabase.rpc(
-    "is_platform_admin"
-  );
-  if (adminErr || isAdmin !== true) {
-    redirect("/learn");
+  const access = await resolveUserAccess(supabase, user.id);
+  if (access.systemRole !== "admin") {
+    redirect(getHomePortalForRole(access.systemRole));
   }
 
   const [
     requestsRes,
     codesRes,
     audioRes,
-    profilesV12Res,
+    profilesV13Res,
     workspacesRes,
     workspaceMembersRes,
     coursesRes,
@@ -79,27 +83,31 @@ async function AdminConsoleLoader() {
     supabase
       .from("profiles")
       .select(
-        "id, email, full_name, is_platform_admin, is_suspended, suspended_reason, xp_total, selected_pet_id, created_at"
+        "id, email, full_name, system_role, is_platform_admin, is_suspended, suspended_reason, xp_total, selected_pet_id, created_at"
       )
       .order("created_at", { ascending: false })
       .limit(500),
     supabase
       .from("workspaces")
-      .select("id, name, slug, default_subject, owner_id, created_at")
+      .select("id, name, slug, default_subject, owner_id, bio, created_at")
       .order("created_at", { ascending: false })
       .limit(300),
     supabase
       .from("workspace_members")
-      .select("user_id, workspace_id")
+      .select("user_id, workspace_id, role")
       .limit(1000),
     supabase
       .from("courses")
-      .select("id, title, subject_type, workspace_id, created_at")
+      .select(
+        "id, title, subject_type, workspace_id, level_tag, description, is_archived, created_at"
+      )
       .order("created_at", { ascending: false })
       .limit(400),
     supabase
       .from("classrooms")
-      .select("id, name, invite_code, course_id, is_active, created_at")
+      .select(
+        "id, name, invite_code, course_id, require_approval, is_active, created_at"
+      )
       .order("created_at", { ascending: false })
       .limit(400),
     supabase
@@ -120,12 +128,13 @@ async function AdminConsoleLoader() {
   ]);
 
   let migration012Missing = false;
+  let migration013Missing = false;
 
-  // Fallback query for profiles if Migration 012 columns don't exist yet
   let rawProfiles: {
     id: string;
     email: string;
     full_name: string;
+    system_role: SystemRole | null;
     is_platform_admin: boolean;
     is_suspended: boolean;
     suspended_reason: string | null;
@@ -134,22 +143,47 @@ async function AdminConsoleLoader() {
     created_at: string;
   }[] = [];
 
-  if (profilesV12Res.error) {
-    migration012Missing = true;
-    const fallbackProfiles = await supabase
+  if (profilesV13Res.error) {
+    if (
+      profilesV13Res.error.code === "42703" ||
+      profilesV13Res.error.message?.includes("system_role")
+    ) {
+      migration013Missing = true;
+    }
+    const fallbackV12 = await supabase
       .from("profiles")
-      .select("id, email, full_name, is_platform_admin, created_at")
+      .select(
+        "id, email, full_name, is_platform_admin, is_suspended, suspended_reason, xp_total, selected_pet_id, created_at"
+      )
       .order("created_at", { ascending: false })
       .limit(500);
-    rawProfiles = (fallbackProfiles.data ?? []).map((p) => ({
-      ...p,
-      is_suspended: false,
-      suspended_reason: null,
-      xp_total: 0,
-      selected_pet_id: "mochi",
-    }));
+
+    if (fallbackV12.error) {
+      migration012Missing = true;
+      const fallbackBase = await supabase
+        .from("profiles")
+        .select("id, email, full_name, is_platform_admin, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+      rawProfiles = (fallbackBase.data ?? []).map((p) => ({
+        ...p,
+        system_role: null,
+        is_suspended: false,
+        suspended_reason: null,
+        xp_total: 0,
+        selected_pet_id: "mochi",
+      }));
+    } else {
+      rawProfiles = (fallbackV12.data ?? []).map((p) => ({
+        ...p,
+        system_role: null,
+      }));
+    }
   } else {
-    rawProfiles = profilesV12Res.data ?? [];
+    rawProfiles = (profilesV13Res.data ?? []).map((p) => ({
+      ...p,
+      system_role: (p.system_role as SystemRole | null) ?? null,
+    }));
   }
 
   if (
@@ -160,33 +194,52 @@ async function AdminConsoleLoader() {
     migration012Missing = true;
   }
 
-  const profileMap = new Map<
-    string,
-    { full_name: string; email: string }
-  >();
+  const profileMap = new Map<string, { full_name: string; email: string }>();
   for (const p of rawProfiles) {
     profileMap.set(p.id, { full_name: p.full_name, email: p.email });
   }
 
   const teacherUserIds = new Set<string>();
-  let adminHasWorkspace = false;
+  const membersByWs = new Map<string, AdminWorkspaceMemberItem[]>();
   for (const m of workspaceMembersRes.data ?? []) {
     teacherUserIds.add(m.user_id);
-    if (m.user_id === user.id) adminHasWorkspace = true;
+    const prof = profileMap.get(m.user_id);
+    const list = membersByWs.get(m.workspace_id) ?? [];
+    list.push({
+      user_id: m.user_id,
+      full_name: prof?.full_name || "Giáo viên",
+      email: prof?.email || "—",
+      role: (m.role as WorkspaceRole) || "ta",
+    });
+    membersByWs.set(m.workspace_id, list);
   }
 
-  const users: AdminUserItem[] = rawProfiles.map((p) => ({
-    id: p.id,
-    email: p.email,
-    full_name: p.full_name,
-    is_platform_admin: p.is_platform_admin,
-    is_suspended: p.is_suspended,
-    suspended_reason: p.suspended_reason,
-    has_workspace: teacherUserIds.has(p.id),
-    xp_total: p.xp_total,
-    selected_pet_id: p.selected_pet_id || "mochi",
-    created_at: p.created_at,
-  }));
+  const users: AdminUserItem[] = rawProfiles.map((p) => {
+    const inferredRole: SystemRole =
+      p.system_role === "admin" ||
+      p.system_role === "teacher" ||
+      p.system_role === "student"
+        ? p.system_role
+        : p.is_platform_admin
+          ? "admin"
+          : teacherUserIds.has(p.id)
+            ? "teacher"
+            : "student";
+
+    return {
+      id: p.id,
+      email: p.email,
+      full_name: p.full_name,
+      system_role: inferredRole,
+      is_platform_admin: inferredRole === "admin" || p.is_platform_admin,
+      is_suspended: p.is_suspended,
+      suspended_reason: p.suspended_reason,
+      has_workspace: teacherUserIds.has(p.id),
+      xp_total: p.xp_total,
+      selected_pet_id: p.selected_pet_id || "mochi",
+      created_at: p.created_at,
+    };
+  });
 
   // Maps for Workspaces, Courses, Classrooms
   const courseCountByWs = new Map<string, number>();
@@ -207,9 +260,12 @@ async function AdminConsoleLoader() {
         name: w.name,
         slug: w.slug,
         default_subject: w.default_subject as SubjectType,
+        owner_id: w.owner_id,
+        bio: w.bio ?? null,
         owner_name: owner?.full_name || "Giáo viên",
         owner_email: owner?.email || "—",
         course_count: courseCountByWs.get(w.id) ?? 0,
+        members: membersByWs.get(w.id) ?? [],
         created_at: w.created_at,
       };
     }
@@ -237,8 +293,12 @@ async function AdminConsoleLoader() {
     });
     return {
       id: c.id,
+      workspace_id: c.workspace_id,
       title: c.title,
       subject_type: subj,
+      level_tag: c.level_tag ?? null,
+      description: c.description ?? null,
+      is_archived: Boolean(c.is_archived),
       workspace_name: wsName,
       classroom_count: classroomCountByCourse.get(c.id) ?? 0,
       created_at: c.created_at,
@@ -258,11 +318,13 @@ async function AdminConsoleLoader() {
       const cMeta = courseMetaMap.get(cls.course_id);
       return {
         id: cls.id,
+        course_id: cls.course_id,
         name: cls.name,
         invite_code: cls.invite_code,
         course_title: cMeta?.title ?? "Khóa học",
         workspace_name: cMeta?.workspaceName ?? "Workspace",
         subject_type: cMeta?.subjectType ?? "general",
+        require_approval: Boolean(cls.require_approval),
         is_active: cls.is_active,
         student_count: studentCountByClass.get(cls.id) ?? 0,
         created_at: cls.created_at,
@@ -409,7 +471,6 @@ async function AdminConsoleLoader() {
     <AdminConsoleClient
       currentAdminId={user.id}
       currentAdminLabel={currentAdminLabel}
-      hasWorkspace={adminHasWorkspace}
       requests={requests}
       inviteCodes={inviteCodes}
       audioPresets={audioPresets}
@@ -423,6 +484,7 @@ async function AdminConsoleLoader() {
       growthSeries={growthSeries}
       languageDistribution={languageDistribution}
       migration012Missing={migration012Missing}
+      migration013Missing={migration013Missing}
     />
   );
 }

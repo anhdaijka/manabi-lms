@@ -331,3 +331,59 @@ export const TeacherGradeSubmissionSchema = z.object({
   teacher_feedback_audio_path: z.string().optional().nullable(),
 });
 export type TeacherGradeSubmission = z.infer<typeof TeacherGradeSubmissionSchema>;
+
+// ============================================================================
+// 9. 2-LAYER RBAC, STUDENT CRM & PARENT PROGRESS REPORTS (ZALO)
+// ============================================================================
+
+export const SystemRoleSchema = z.enum(["student", "teacher", "admin"]);
+export type SystemRole = z.infer<typeof SystemRoleSchema>;
+
+export const WorkspaceRoleSchema = z.enum(["owner", "co_teacher", "ta"]);
+export type WorkspaceRole = z.infer<typeof WorkspaceRoleSchema>;
+
+export const StudentCrmProfileSchema = z.object({
+  enrollment_id: z.string().uuid(),
+  classroom_id: z.string().uuid(),
+  student_id: z.string().uuid(),
+  student_alias: z.string().trim().max(80).optional().default(""),
+  parent_name: z.string().trim().max(80).optional().default(""),
+  parent_phone: z
+    .string()
+    .trim()
+    .max(24)
+    .refine(
+      (val) => val === "" || /^[0-9+\-\s().]{8,20}$/.test(val),
+      "Số điện thoại phụ huynh không hợp lệ (8–20 chữ số)."
+    )
+    .optional()
+    .default(""),
+  behavior_tags: z.array(z.string().trim().min(1).max(32)).max(8).default([]),
+  private_notes: z.string().trim().max(3000).optional().default(""),
+});
+export type StudentCrmProfileInput = z.infer<typeof StudentCrmProfileSchema>;
+
+export const ReportSkillRatingSchema = z.object({
+  skill: z.string().trim().min(1, "Tên kỹ năng không được để trống").max(60),
+  rating: z.coerce.number().int().min(1).max(5),
+  note: z.string().trim().max(500).optional().default(""),
+});
+export type ReportSkillRating = z.infer<typeof ReportSkillRatingSchema>;
+
+export const StudentProgressReportSchema = z.object({
+  id: z.string().uuid().optional(),
+  classroom_id: z.string().uuid(),
+  enrollment_id: z.string().uuid().optional().nullable(),
+  student_id: z.string().uuid(),
+  period_label: z.string().trim().min(2, "Nhập tên kỳ nhận xét (VD: Tuần 4 - Tháng 12)").max(120),
+  report_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày nhận xét không hợp lệ"),
+  overall_rating: z.coerce.number().int().min(1).max(5).default(4),
+  attendance_summary: z.string().trim().max(240).optional().default(""),
+  skill_ratings: z.array(ReportSkillRatingSchema).min(1, "Cần ít nhất 1 kỹ năng đánh giá").max(12),
+  strengths: z.string().trim().max(1500).optional().default(""),
+  improvements: z.string().trim().max(1500).optional().default(""),
+  parent_message: z.string().trim().max(1500).optional().default(""),
+  status: z.enum(["draft", "finalized", "sent"]).default("finalized"),
+});
+export type StudentProgressReportInput = z.infer<typeof StudentProgressReportSchema>;
+

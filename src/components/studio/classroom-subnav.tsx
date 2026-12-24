@@ -29,6 +29,7 @@ export function ClassroomSubnav({
       label: pendingCount > 0 ? `Học sinh (${pendingCount} chờ)` : "Học sinh",
       exact: false,
     },
+    { href: `${base}/reports`, label: "Phiếu nhận xét", exact: false },
     { href: `${base}/schedule`, label: "Lộ trình & Hạn", exact: false },
     { href: `${base}/discussions`, label: "Thảo luận", exact: false },
     { href: `${base}/analytics`, label: "Phân tích lỗi", exact: false },

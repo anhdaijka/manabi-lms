@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getHomePortalForRole, resolveUserAccess } from "@/lib/auth/rbac";
 import { LoginForm } from "@/components/auth/login-form";
 import { JoinClassInput } from "@/components/learn/join-class-input";
 import { PixelLogo } from "@/components/shared/pixel-logo";
@@ -18,40 +19,8 @@ async function HomeGatewayLoader(): Promise<React.ReactNode> {
   } = await supabase.auth.getUser();
 
   if (user) {
-    const [profileRes, membershipRes, enrollmentRes, adminRes] =
-      await Promise.all([
-        supabase
-          .from("profiles")
-          .select("default_portal")
-          .eq("id", user.id)
-          .maybeSingle(),
-        supabase
-          .from("workspace_members")
-          .select("workspace_id", { count: "exact", head: true })
-          .eq("user_id", user.id),
-        supabase
-          .from("enrollments")
-          .select("id", { count: "exact", head: true })
-          .eq("student_id", user.id),
-        supabase.rpc("is_platform_admin"),
-      ]);
-
-    const hasWorkspace = (membershipRes.count ?? 0) > 0;
-    const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
-    const isPlatformAdmin = !adminRes.error && adminRes.data === true;
-
-    if (!hasWorkspace && !hasEnrollment) {
-      return redirect(isPlatformAdmin ? "/admin" : "/learn");
-    }
-    if (hasWorkspace && !hasEnrollment) {
-      return redirect("/studio");
-    }
-    if (!hasWorkspace && hasEnrollment) {
-      return redirect("/learn");
-    }
-    return redirect(
-      profileRes.data?.default_portal === "studio" ? "/studio" : "/learn"
-    );
+    const access = await resolveUserAccess(supabase, user.id);
+    return redirect(getHomePortalForRole(access.systemRole));
   }
 
   return (

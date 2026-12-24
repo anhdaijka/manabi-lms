@@ -97,51 +97,45 @@ export async function updateSession(request: NextRequest) {
   }
 
   const isServerAction = request.headers.has("next-action");
-  if (userId && isAuthPage && request.method === "GET" && !isServerAction) {
-    let fallbackTarget = "/learn";
-    const rawRedirect = request.nextUrl.searchParams.get("redirect");
-    if (!rawRedirect) {
-      const [profileRes, membershipRes, enrollmentRes, adminRes] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("default_portal")
-          .eq("id", userId)
-          .maybeSingle(),
-        supabase
-          .from("workspace_members")
-          .select("workspace_id", { count: "exact", head: true })
-          .eq("user_id", userId),
-        supabase
-          .from("enrollments")
-          .select("id", { count: "exact", head: true })
-          .eq("student_id", userId),
-        supabase.rpc("is_platform_admin"),
-      ]);
+  if (userId && request.method === "GET" && !isServerAction) {
+    const isLearnRoute = pathname === "/learn" || pathname.startsWith("/learn/");
+    const isStudioRoute = pathname === "/studio" || pathname.startsWith("/studio/");
+    const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
 
-      const hasWorkspace = (membershipRes.count ?? 0) > 0;
-      const hasEnrollment = (enrollmentRes.count ?? 0) > 0;
-      const isPlatformAdmin = !adminRes.error && adminRes.data === true;
+    if (isAuthPage || isLearnRoute || isStudioRoute || isAdminRoute) {
+      const { resolveUserAccess, getHomePortalForRole, canAccessPortal } = await import(
+        "@/lib/auth/rbac"
+      );
+      const access = await resolveUserAccess(supabase, userId);
+      const homePortal = getHomePortalForRole(access.systemRole);
 
-      if (!hasWorkspace && !hasEnrollment) {
-        fallbackTarget = isPlatformAdmin ? "/admin" : "/learn";
-      } else if (hasWorkspace && !hasEnrollment) {
-        fallbackTarget = "/studio";
-      } else if (!hasWorkspace && hasEnrollment) {
-        fallbackTarget = "/learn";
-      } else {
-        fallbackTarget =
-          profileRes.data?.default_portal === "studio" ? "/studio" : "/learn";
+      if (isAuthPage) {
+        const rawRedirect = request.nextUrl.searchParams.get("redirect");
+        const safeTarget = sanitizeRedirectPath(rawRedirect, homePortal);
+        const targetUrl = new URL(safeTarget, getServerAppOrigin(request.url));
+        const redirectResponse = NextResponse.redirect(targetUrl);
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+          redirectResponse.cookies.set(cookie);
+        });
+        return redirectResponse;
+      }
+
+      const portalDenied =
+        (isLearnRoute && !canAccessPortal(access.systemRole, "learn")) ||
+        (isStudioRoute && !canAccessPortal(access.systemRole, "studio")) ||
+        (isAdminRoute && !canAccessPortal(access.systemRole, "admin"));
+
+      if (portalDenied) {
+        const targetUrl = new URL(homePortal, getServerAppOrigin(request.url));
+        const redirectResponse = NextResponse.redirect(targetUrl);
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+          redirectResponse.cookies.set(cookie);
+        });
+        return redirectResponse;
       }
     }
-
-    const safeTarget = sanitizeRedirectPath(rawRedirect, fallbackTarget);
-    const targetUrl = new URL(safeTarget, getServerAppOrigin(request.url));
-    const redirectResponse = NextResponse.redirect(targetUrl);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
-    });
-    return redirectResponse;
   }
 
   return supabaseResponse;
 }
+

@@ -5,12 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeftRight,
   Gamepad2,
   GraduationCap,
   LogOut,
   Presentation,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import { signOutAction } from "@/lib/actions/auth";
@@ -44,8 +42,6 @@ interface LearnShellProps {
     fullName: string;
     avatarUrl: string | null;
   };
-  hasWorkspace: boolean;
-  isPlatformAdmin: boolean;
   hasPendingTeacherRequest: boolean;
 }
 
@@ -77,8 +73,6 @@ function getInitials(name: string, email: string): string {
 export function LearnShell({
   children,
   user,
-  hasWorkspace,
-  isPlatformAdmin,
   hasPendingTeacherRequest,
 }: LearnShellProps) {
   const pathname = usePathname();
@@ -97,7 +91,7 @@ export function LearnShell({
 
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
-      {/* Desktop & Mobile Topbar (Playful Claymorphism Floating Header) */}
+      {/* Desktop & Mobile Topbar */}
       <header className="sticky top-0 z-20 px-3 pt-2.5 sm:px-6">
         <div className="clay-panel mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-5 bg-card/92 backdrop-blur-md">
           <div className="flex items-center gap-6">
@@ -137,33 +131,6 @@ export function LearnShell({
 
           <div className="flex items-center gap-2">
             <ThemeQuickToggle />
-            {isPlatformAdmin && (
-              <Link
-                href="/admin"
-                prefetch={true}
-                className={cn(
-                  buttonVariants({ variant: "secondary", size: "sm" }),
-                  "inline-flex min-h-10 whitespace-nowrap shrink-0"
-                )}
-              >
-                <ShieldCheck className="mr-1.5 h-4 w-4 text-primary" />
-                <span>Quản trị</span>
-              </Link>
-            )}
-            {hasWorkspace && (
-              <Link
-                href="/studio"
-                prefetch={true}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "hidden sm:inline-flex min-h-10 whitespace-nowrap shrink-0"
-                )}
-              >
-                <Presentation className="mr-1.5 h-4 w-4 text-primary" />
-                Teacher Studio
-                <ArrowLeftRight className="ml-1.5 h-3.5 w-3.5 opacity-70" />
-              </Link>
-            )}
 
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -199,33 +166,20 @@ export function LearnShell({
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                {hasWorkspace ? (
-                  <DropdownMenuItem onClick={() => router.push("/studio")}>
-                    <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
-                    Chuyển sang Teacher Studio
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    onClick={() => router.push("/learn/become-teacher")}
-                    className="justify-between"
-                  >
-                    <span className="inline-flex items-center">
-                      <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
-                      Đăng ký làm Giáo viên
+                <DropdownMenuItem
+                  onClick={() => router.push("/learn/become-teacher")}
+                  className="justify-between"
+                >
+                  <span className="inline-flex items-center">
+                    <Presentation className="mr-2 h-4 w-4 text-primary" />
+                    Đăng ký làm Giáo viên
+                  </span>
+                  {hasPendingTeacherRequest && (
+                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                      Chờ duyệt
                     </span>
-                    {hasPendingTeacherRequest && (
-                      <span className="text-[11px] font-medium text-amber-600">
-                        Chờ duyệt
-                      </span>
-                    )}
-                  </DropdownMenuItem>
-                )}
-                {isPlatformAdmin && (
-                  <DropdownMenuItem onClick={() => router.push("/admin")}>
-                    <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
-                    Quản trị hệ thống
-                  </DropdownMenuItem>
-                )}
+                  )}
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-rose-600 dark:text-rose-400 focus:text-rose-600 dark:focus:text-rose-300 focus:bg-rose-500/10"
@@ -242,12 +196,11 @@ export function LearnShell({
         </div>
       </header>
 
-      {/* Main Content — thêm padding-bottom trên mobile cho Bottom Tab Bar */}
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 md:pb-8">
         {children}
       </main>
 
-      {/* Mobile Bottom Tab Bar (4 mục: Lớp học, Góc Game, Sổ lỗi sai, Hồ sơ) */}
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Điều hướng chính học sinh"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
@@ -334,53 +287,24 @@ export function LearnShell({
 
                 <Separator />
 
-                {hasWorkspace ? (
-                  <Link
-                    href="/studio"
-                    prefetch={true}
-                    onClick={() => setProfileOpen(false)}
-                    className={cn(
-                      buttonVariants({ variant: "secondary" }),
-                      "w-full justify-start min-h-11"
-                    )}
-                  >
+                <Link
+                  href="/learn/become-teacher"
+                  onClick={() => setProfileOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "w-full justify-between min-h-11"
+                  )}
+                >
+                  <span className="inline-flex items-center">
                     <Presentation className="mr-2 h-4 w-4 text-primary" />
-                    Chuyển sang Teacher Studio
-                  </Link>
-                ) : (
-                  <Link
-                    href="/learn/become-teacher"
-                    onClick={() => setProfileOpen(false)}
-                    className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "w-full justify-between min-h-11"
-                    )}
-                  >
-                    <span className="inline-flex items-center">
-                      <Presentation className="mr-2 h-4 w-4 text-primary" />
-                      Đăng ký làm Giáo viên
+                    Đăng ký làm Giáo viên
+                  </span>
+                  {hasPendingTeacherRequest && (
+                    <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                      Chờ duyệt
                     </span>
-                    {hasPendingTeacherRequest && (
-                      <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                        Chờ duyệt
-                      </span>
-                    )}
-                  </Link>
-                )}
-
-                {isPlatformAdmin && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setProfileOpen(false)}
-                    className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "w-full justify-start min-h-11"
-                    )}
-                  >
-                    <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
-                    Quản trị hệ thống
-                  </Link>
-                )}
+                  )}
+                </Link>
 
                 <form action={signOutAction}>
                   <Button
