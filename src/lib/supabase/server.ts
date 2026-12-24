@@ -58,6 +58,6 @@ export async function getClaimsUser(
   }
   return {
     id: sub,
-    email: typeof data.claims.email === "string" ? data.claims.email : "",
+    email: typeof data?.claims.email === "string" ? data.claims.email : "",
   };
 }
