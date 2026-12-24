@@ -1,21 +1,37 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import { WorkspaceBrandingConfigSchema } from "@/lib/schemas/contracts";
 import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
 import { WorkspaceSettingsForm } from "@/components/studio/workspace-settings-form";
 import { StorageHygieneCard } from "@/components/studio/storage-hygiene-card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function StudioSettingsLoader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type StudioSettingsData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | {
+      status: "ok";
+      workspace: {
+        id: string;
+        name: string;
+        slug: string;
+        bio: string;
+        default_subject: "japanese" | "english" | "general";
+        skill_tags: string[];
+      };
+      expiredMediaCount: number;
+      canEdit: boolean;
+    };
 
-  if (!user) {
-    redirect("/login?redirect=%2Fstudio%2Fsettings");
-  }
+async function getStudioSettingsData(): Promise<StudioSettingsData> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const { data: membership } = await supabase
     .from("workspace_members")
@@ -31,9 +47,7 @@ async function StudioSettingsLoader() {
       ? membership.workspaces
       : null;
 
-  if (!workspace) {
-    redirect("/onboarding");
-  }
+  if (!workspace) return { status: "no_workspace" };
 
   const parsedBranding = WorkspaceBrandingConfigSchema.safeParse(
     workspace.branding_config_json
@@ -58,7 +72,29 @@ async function StudioSettingsLoader() {
     expiredMediaCount = count ?? 0;
   }
 
-  const canEdit = membership?.role === "owner";
+  return {
+    status: "ok",
+    workspace: {
+      id: workspace.id,
+      name: workspace.name,
+      slug: workspace.slug,
+      bio: workspace.bio ?? "",
+      default_subject: workspace.default_subject,
+      skill_tags: skillTags,
+    },
+    expiredMediaCount,
+    canEdit: membership?.role === "owner",
+  };
+}
+
+async function StudioSettingsLoader() {
+  const data = await getStudioSettingsData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio%2Fsettings");
+  }
+  if (data.status === "no_workspace") {
+    redirect("/onboarding");
+  }
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -72,21 +108,14 @@ async function StudioSettingsLoader() {
       </div>
 
       <WorkspaceSettingsForm
-        workspace={{
-          id: workspace.id,
-          name: workspace.name,
-          slug: workspace.slug,
-          bio: workspace.bio ?? "",
-          default_subject: workspace.default_subject,
-          skill_tags: skillTags,
-        }}
-        canEdit={canEdit}
+        workspace={data.workspace}
+        canEdit={data.canEdit}
       />
 
       <StorageHygieneCard
-        workspaceId={workspace.id}
-        expiredMediaCount={expiredMediaCount}
-        canEdit={canEdit}
+        workspaceId={data.workspace.id}
+        expiredMediaCount={data.expiredMediaCount}
+        canEdit={data.canEdit}
       />
     </div>
   );

@@ -1,25 +1,46 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { resolveMediaUrl } from "@/lib/storage/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { isStoragePath } from "@/lib/storage/paths";
 import {
   MistakesClient,
   type MistakeQuestionItem,
 } from "@/components/learn/mistakes-client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function MistakesLoader({
-  searchParams,
-}: {
-  searchParams: Promise<{ classroomId?: string }>;
-}) {
-  const params = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type LearnMistakesData =
+  | { status: "unauthenticated" }
+  | {
+      status: "ok";
+      classrooms: Array<{ id: string; name: string }>;
+      masteredCount: number;
+      masteredByClassroom: Record<string, number>;
+      currentStreak: number;
+      longestStreak: number;
+      mistakes: MistakeQuestionItem[];
+    };
 
-  if (!user) redirect("/login?redirect=%2Flearn%2Fmistakes");
+async function signCourseAsset(
+  supabase: Awaited<ReturnType<typeof createCacheClient>>,
+  pathOrUrl: string | null | undefined
+): Promise<string | null> {
+  if (!pathOrUrl) return null;
+  if (!isStoragePath(pathOrUrl)) return pathOrUrl;
+  const { data, error } = await supabase.storage
+    .from("course-assets")
+    .createSignedUrl(pathOrUrl, 3600);
+  if (error || !data) return null;
+  return data.signedUrl;
+}
+
+async function getLearnMistakesData(): Promise<LearnMistakesData> {
+  "use cache: private";
+  cacheLife({ stale: 45 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const [enrollmentsRes, mistakesRes, masteredRowsRes, profileRes] =
     await Promise.all([
@@ -72,24 +93,42 @@ async function MistakesLoader({
       knowledge_tags: m.knowledge_tags ?? [],
       group_title: m.group_title ?? null,
       group_passage: m.group_passage ?? null,
-      group_audio_url: m.group_audio_url
-        ? await resolveMediaUrl("course-assets", m.group_audio_url)
-        : null,
-      group_image_url: m.group_image_url
-        ? await resolveMediaUrl("course-assets", m.group_image_url)
-        : null,
+      group_audio_url: await signCourseAsset(supabase, m.group_audio_url),
+      group_image_url: await signCourseAsset(supabase, m.group_image_url),
     }))
   );
 
+  return {
+    status: "ok",
+    classrooms,
+    masteredCount: (masteredRowsRes.data ?? []).length,
+    masteredByClassroom,
+    currentStreak: profileRes.data?.current_streak ?? 0,
+    longestStreak: profileRes.data?.longest_streak ?? 0,
+    mistakes,
+  };
+}
+
+async function MistakesLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ classroomId?: string }>;
+}) {
+  const params = await searchParams;
+  const data = await getLearnMistakesData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Flearn%2Fmistakes");
+  }
+
   return (
     <MistakesClient
-      classrooms={classrooms}
+      classrooms={data.classrooms}
       initialClassroomId={params.classroomId || "all"}
-      masteredCount={(masteredRowsRes.data ?? []).length}
-      masteredByClassroom={masteredByClassroom}
-      currentStreak={profileRes.data?.current_streak ?? 0}
-      longestStreak={profileRes.data?.longest_streak ?? 0}
-      mistakes={mistakes}
+      masteredCount={data.masteredCount}
+      masteredByClassroom={data.masteredByClassroom}
+      currentStreak={data.currentStreak}
+      longestStreak={data.longestStreak}
+      mistakes={data.mistakes}
     />
   );
 }

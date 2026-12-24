@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import { CourseSettingsSchema } from "@/lib/schemas/contracts";
 import {
   CoursesClient,
@@ -8,15 +9,24 @@ import {
 } from "@/components/studio/courses-client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function StudioCoursesLoader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type StudioCoursesData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | {
+      status: "ok";
+      workspaceId: string;
+      defaultSubject: "japanese" | "english" | "general";
+      canEdit: boolean;
+      courses: CourseListItem[];
+    };
 
-  if (!user) {
-    redirect("/login?redirect=%2Fstudio%2Fcourses");
-  }
+async function getStudioCoursesData(): Promise<StudioCoursesData> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const { data: membership } = await supabase
     .from("workspace_members")
@@ -30,9 +40,7 @@ async function StudioCoursesLoader() {
       ? membership.workspaces
       : null;
 
-  if (!workspace) {
-    redirect("/onboarding");
-  }
+  if (!workspace) return { status: "no_workspace" };
 
   const { data: coursesData } = await supabase
     .from("courses")
@@ -72,12 +80,30 @@ async function StudioCoursesLoader() {
     };
   });
 
+  return {
+    status: "ok",
+    workspaceId: workspace.id,
+    defaultSubject: workspace.default_subject,
+    canEdit: membership?.role === "owner",
+    courses,
+  };
+}
+
+async function StudioCoursesLoader() {
+  const data = await getStudioCoursesData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio%2Fcourses");
+  }
+  if (data.status === "no_workspace") {
+    redirect("/onboarding");
+  }
+
   return (
     <CoursesClient
-      workspaceId={workspace.id}
-      defaultSubject={workspace.default_subject}
-      canEdit={membership?.role === "owner"}
-      courses={courses}
+      workspaceId={data.workspaceId}
+      defaultSubject={data.defaultSubject}
+      canEdit={data.canEdit}
+      courses={data.courses}
     />
   );
 }

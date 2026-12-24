@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { resolveMediaUrl } from "@/lib/storage/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
+import { isStoragePath } from "@/lib/storage/paths";
 import { AssignmentConfigSchema } from "@/lib/schemas/contracts";
 import {
   GradingQueueClient,
@@ -9,18 +10,31 @@ import {
 } from "@/components/studio/grading-queue-client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function GradingLoader({
-  searchParams,
-}: {
-  searchParams: Promise<{ classroomId?: string; assignmentId?: string }>;
-}) {
-  const params = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type StudioGradingData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | { status: "ok"; initialItems: GradingQueueItem[] };
 
-  if (!user) redirect("/login?redirect=%2Fstudio%2Fgrading");
+async function signSubmissionMedia(
+  supabase: Awaited<ReturnType<typeof createCacheClient>>,
+  pathOrUrl: string | null | undefined
+): Promise<string | null> {
+  if (!pathOrUrl) return null;
+  if (!isStoragePath(pathOrUrl)) return pathOrUrl;
+  const { data, error } = await supabase.storage
+    .from("submission-media")
+    .createSignedUrl(pathOrUrl, 3600);
+  if (error || !data) return null;
+  return data.signedUrl;
+}
+
+async function getStudioGradingData(): Promise<StudioGradingData> {
+  "use cache: private";
+  cacheLife({ stale: 45 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const { data: membership } = await supabase
     .from("workspace_members")
@@ -29,7 +43,7 @@ async function GradingLoader({
     .limit(1)
     .maybeSingle();
 
-  if (!membership) redirect("/onboarding");
+  if (!membership) return { status: "no_workspace" };
 
   const { data: classrooms } = await supabase
     .from("classrooms")
@@ -42,7 +56,7 @@ async function GradingLoader({
   );
 
   if (classroomIds.length === 0) {
-    return <GradingQueueClient initialItems={[]} />;
+    return { status: "ok", initialItems: [] };
   }
 
   const [subsRes, deadlinesRes] = await Promise.all([
@@ -86,15 +100,16 @@ async function GradingLoader({
             })
           : {};
 
-      const signedAudioUrl = payload.audio_path
-        ? await resolveMediaUrl("submission-media", payload.audio_path)
-        : null;
+      const signedAudioUrl = await signSubmissionMedia(
+        supabase,
+        payload.audio_path
+      );
       const imagePaths = Array.isArray(payload.image_paths)
         ? payload.image_paths
         : [];
       const signedImageUrls = (
         await Promise.all(
-          imagePaths.map((p) => resolveMediaUrl("submission-media", p))
+          imagePaths.map((p) => signSubmissionMedia(supabase, p))
         )
       ).filter((u): u is string => Boolean(u));
 
@@ -135,9 +150,26 @@ async function GradingLoader({
     })
   );
 
+  return { status: "ok", initialItems };
+}
+
+async function GradingLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ classroomId?: string; assignmentId?: string }>;
+}) {
+  const params = await searchParams;
+  const data = await getStudioGradingData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio%2Fgrading");
+  }
+  if (data.status === "no_workspace") {
+    redirect("/onboarding");
+  }
+
   return (
     <GradingQueueClient
-      initialItems={initialItems}
+      initialItems={data.initialItems}
       initialClassroomFilter={params.classroomId || "all"}
       initialAssignmentFilter={params.assignmentId || "all"}
     />

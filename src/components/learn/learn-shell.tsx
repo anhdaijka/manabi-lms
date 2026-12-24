@@ -104,6 +104,7 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={true}
                     className={cn(
                       "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors min-h-10",
                       active
@@ -123,6 +124,7 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
             {hasWorkspace ? (
               <Link
                 href="/studio"
+                prefetch={true}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
                   "hidden sm:inline-flex min-h-10 border-indigo-200 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
@@ -217,6 +219,7 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
         <div className="grid grid-cols-3 h-16">
           <Link
             href="/learn"
+            prefetch={true}
             className={cn(
               "flex flex-col items-center justify-center gap-1 text-[11px] font-medium min-h-11",
               isActive("/learn", true)
@@ -230,6 +233,7 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
 
           <Link
             href="/learn/mistakes"
+            prefetch={true}
             className={cn(
               "flex flex-col items-center justify-center gap-1 text-[11px] font-medium min-h-11",
               isActive("/learn/mistakes", false)
@@ -283,6 +287,7 @@ export function LearnShell({ children, user, hasWorkspace }: LearnShellProps) {
                 {hasWorkspace ? (
                   <Link
                     href="/studio"
+                    prefetch={true}
                     onClick={() => setProfileOpen(false)}
                     className={cn(
                       buttonVariants({ variant: "outline" }),

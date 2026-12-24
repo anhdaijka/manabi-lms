@@ -1,25 +1,34 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import {
   StudioShell,
   type StudioWorkspaceItem,
 } from "@/components/studio/studio-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function StudioShellLoader({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type StudioShellData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | {
+      status: "ok";
+      user: {
+        email: string;
+        fullName: string;
+        avatarUrl: string | null;
+      };
+      workspaces: StudioWorkspaceItem[];
+      activeWorkspace: StudioWorkspaceItem;
+    };
 
-  if (!user) {
-    redirect("/login?redirect=%2Fstudio");
-  }
+async function getStudioShellData(): Promise<StudioShellData> {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const [profileRes, membershipsRes] = await Promise.all([
     supabase
@@ -46,21 +55,38 @@ async function StudioShellLoader({
     })
     .filter((item): item is StudioWorkspaceItem => item !== null);
 
-  if (workspaces.length === 0) {
+  if (workspaces.length === 0) return { status: "no_workspace" };
+
+  return {
+    status: "ok",
+    user: {
+      email: profileRes.data?.email ?? user.email,
+      fullName: profileRes.data?.full_name ?? "",
+      avatarUrl: profileRes.data?.avatar_url ?? null,
+    },
+    workspaces,
+    activeWorkspace: workspaces[0],
+  };
+}
+
+async function StudioShellLoader({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const data = await getStudioShellData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio");
+  }
+  if (data.status === "no_workspace") {
     redirect("/onboarding");
   }
 
-  const activeWorkspace = workspaces[0];
-
   return (
     <StudioShell
-      user={{
-        email: profileRes.data?.email ?? user.email ?? "",
-        fullName: profileRes.data?.full_name ?? "",
-        avatarUrl: profileRes.data?.avatar_url ?? null,
-      }}
-      workspaces={workspaces}
-      activeWorkspace={activeWorkspace}
+      user={data.user}
+      workspaces={data.workspaces}
+      activeWorkspace={data.activeWorkspace}
     >
       {children}
     </StudioShell>

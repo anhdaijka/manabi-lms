@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -10,7 +11,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,13 +24,37 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-async function StudioDashboardLoader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+interface DashboardActiveClassroom {
+  id: string;
+  name: string;
+  courseTitle: string;
+  activeCount: number;
+  pendingCount: number;
+  doneStudents: number;
+  rate: number;
+}
 
-  if (!user) redirect("/login?redirect=%2Fstudio");
+type StudioDashboardData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | {
+      status: "ok";
+      workspaceName: string;
+      coursesCount: number;
+      pendingEnrollmentsCount: number;
+      pendingGradingCount: number;
+      unresolvedBookmarksCount: number;
+      bookmarkHref: string;
+      activeClassrooms: DashboardActiveClassroom[];
+    };
+
+async function getStudioDashboardData(): Promise<StudioDashboardData> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const { data: membership } = await supabase
     .from("workspace_members")
@@ -38,7 +63,7 @@ async function StudioDashboardLoader() {
     .limit(1)
     .maybeSingle();
 
-  if (!membership) redirect("/onboarding");
+  if (!membership) return { status: "no_workspace" };
 
   const workspaceId = membership.workspace_id;
   const workspaceName =
@@ -63,41 +88,40 @@ async function StudioDashboardLoader() {
 
   const coursesCount = coursesRes.count ?? 0;
   const classrooms = classroomsRes.data ?? [];
-  const activeClassrooms = classrooms.filter((c) => c.is_active);
+  const activeRaw = classrooms.filter((c) => c.is_active);
   const classroomIds = classrooms.map((c) => c.id);
 
+  // Compute pending enrollments directly from the already-fetched classrooms[].enrollments
   let pendingEnrollmentsCount = 0;
+  for (const c of classrooms) {
+    const enr = Array.isArray(c.enrollments) ? c.enrollments : [];
+    pendingEnrollmentsCount += enr.filter((e) => e.status === "pending").length;
+  }
+
   let pendingGradingCount = 0;
   let unresolvedBookmarksCount = 0;
   let firstBookmarkClassroomId: string | null = null;
-  const submittedCountByClass = new Map<string, number>();
+  const submittedCountByClass: Record<string, number> = {};
 
   if (classroomIds.length > 0) {
-    const [pendingRes, gradingRes, bookmarksRes, recentSubsRes] =
-      await Promise.all([
-        supabase
-          .from("enrollments")
-          .select("id", { count: "exact", head: true })
-          .in("classroom_id", classroomIds)
-          .eq("status", "pending"),
-        supabase
-          .from("submissions")
-          .select("id", { count: "exact", head: true })
-          .in("classroom_id", classroomIds)
-          .eq("status", "submitted"),
-        supabase
-          .from("student_bookmarks")
-          .select("id, classroom_id")
-          .in("classroom_id", classroomIds)
-          .eq("is_resolved", false),
-        supabase
-          .from("submissions")
-          .select("classroom_id, student_id, status")
-          .in("classroom_id", classroomIds)
-          .in("status", ["submitted", "graded"]),
-      ]);
+    const [gradingRes, bookmarksRes, recentSubsRes] = await Promise.all([
+      supabase
+        .from("submissions")
+        .select("id", { count: "exact", head: true })
+        .in("classroom_id", classroomIds)
+        .eq("status", "submitted"),
+      supabase
+        .from("student_bookmarks")
+        .select("id, classroom_id")
+        .in("classroom_id", classroomIds)
+        .eq("is_resolved", false),
+      supabase
+        .from("submissions")
+        .select("classroom_id, student_id, status")
+        .in("classroom_id", classroomIds)
+        .in("status", ["submitted", "graded"]),
+    ]);
 
-    pendingEnrollmentsCount = pendingRes.count ?? 0;
     pendingGradingCount = gradingRes.count ?? 0;
     const bookmarks = bookmarksRes.data ?? [];
     unresolvedBookmarksCount = bookmarks.length;
@@ -121,41 +145,87 @@ async function StudioDashboardLoader() {
       studentSetByClass.set(s.classroom_id, set);
     }
     studentSetByClass.forEach((set, clsId) => {
-      submittedCountByClass.set(clsId, set.size);
+      submittedCountByClass[clsId] = set.size;
     });
   }
 
   const bookmarkHref = firstBookmarkClassroomId
     ? `/studio/classrooms/${firstBookmarkClassroomId}/analytics`
-    : activeClassrooms[0]
-      ? `/studio/classrooms/${activeClassrooms[0].id}/analytics`
+    : activeRaw[0]
+      ? `/studio/classrooms/${activeRaw[0].id}/analytics`
       : "/studio/classrooms";
+
+  const activeClassrooms: DashboardActiveClassroom[] = activeRaw.map((cls) => {
+    const enrollments = Array.isArray(cls.enrollments) ? cls.enrollments : [];
+    const activeCount = enrollments.filter((e) => e.status === "active").length;
+    const pendingCount = enrollments.filter(
+      (e) => e.status === "pending"
+    ).length;
+    const doneStudents = submittedCountByClass[cls.id] ?? 0;
+    const rate =
+      activeCount > 0
+        ? Math.min(100, Math.round((doneStudents / activeCount) * 100))
+        : 0;
+    const courseTitle =
+      cls.courses && !Array.isArray(cls.courses) ? cls.courses.title : "";
+
+    return {
+      id: cls.id,
+      name: cls.name,
+      courseTitle,
+      activeCount,
+      pendingCount,
+      doneStudents,
+      rate,
+    };
+  });
+
+  return {
+    status: "ok",
+    workspaceName,
+    coursesCount,
+    pendingEnrollmentsCount,
+    pendingGradingCount,
+    unresolvedBookmarksCount,
+    bookmarkHref,
+    activeClassrooms,
+  };
+}
+
+async function StudioDashboardLoader() {
+  const data = await getStudioDashboardData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio");
+  }
+  if (data.status === "no_workspace") {
+    redirect("/onboarding");
+  }
 
   const kpiCards = [
     {
       label: "Bài chờ chấm",
-      value: pendingGradingCount,
+      value: data.pendingGradingCount,
       href: "/studio/grading",
       icon: CheckSquare,
       tone: "text-sky-600 bg-sky-50",
     },
     {
       label: "Học sinh chờ duyệt",
-      value: pendingEnrollmentsCount,
+      value: data.pendingEnrollmentsCount,
       href: "/studio/classrooms",
       icon: UserCheck,
       tone: "text-amber-600 bg-amber-50",
     },
     {
       label: 'Câu "Hỏi Sensei"',
-      value: unresolvedBookmarksCount,
-      href: bookmarkHref,
+      value: data.unresolvedBookmarksCount,
+      href: data.bookmarkHref,
       icon: HelpCircle,
       tone: "text-rose-600 bg-rose-50",
     },
     {
       label: "Lớp đang hoạt động",
-      value: activeClassrooms.length,
+      value: data.activeClassrooms.length,
       href: "/studio/classrooms",
       icon: Users,
       tone: "text-indigo-600 bg-indigo-50",
@@ -167,7 +237,7 @@ async function StudioDashboardLoader() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Xin chào, {workspaceName}
+            Xin chào, {data.workspaceName}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Tổng quan việc nóng cần xử lý trước giờ lên lớp hôm nay.
@@ -183,7 +253,7 @@ async function StudioDashboardLoader() {
             )}
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            Giáo trình ({coursesCount})
+            Giáo trình ({data.coursesCount})
           </Link>
           <Link
             href="/studio/classrooms"
@@ -260,7 +330,7 @@ async function StudioDashboardLoader() {
           </Link>
         </CardHeader>
         <CardContent className="space-y-3">
-          {activeClassrooms.length === 0 ? (
+          {data.activeClassrooms.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center space-y-2">
               <BookMarked className="h-7 w-7 mx-auto text-indigo-500" />
               <p className="text-sm font-medium text-slate-700">
@@ -277,65 +347,44 @@ async function StudioDashboardLoader() {
               </Link>
             </div>
           ) : (
-            activeClassrooms.map((cls) => {
-              const enrollments = Array.isArray(cls.enrollments)
-                ? cls.enrollments
-                : [];
-              const activeCount = enrollments.filter(
-                (e) => e.status === "active"
-              ).length;
-              const pendingCount = enrollments.filter(
-                (e) => e.status === "pending"
-              ).length;
-              const doneStudents = submittedCountByClass.get(cls.id) ?? 0;
-              const rate =
-                activeCount > 0
-                  ? Math.min(100, Math.round((doneStudents / activeCount) * 100))
-                  : 0;
-              const courseTitle =
-                cls.courses && !Array.isArray(cls.courses)
-                  ? cls.courses.title
-                  : "";
-
-              return (
-                <Link
-                  key={cls.id}
-                  href={`/studio/classrooms/${cls.id}`}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 hover:border-indigo-300 hover:bg-indigo-50/20 transition-colors"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900 truncate">
-                        {cls.name}
-                      </span>
-                      {pendingCount > 0 && (
-                        <Badge className="bg-amber-500 text-white hover:bg-amber-500 text-[11px]">
-                          {pendingCount} chờ duyệt
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-500 truncate">
-                      {courseTitle} • {activeCount} học viên active
-                    </p>
+            data.activeClassrooms.map((cls) => (
+              <Link
+                key={cls.id}
+                href={`/studio/classrooms/${cls.id}`}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 hover:border-indigo-300 hover:bg-indigo-50/20 transition-colors"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-900 truncate">
+                      {cls.name}
+                    </span>
+                    {cls.pendingCount > 0 && (
+                      <Badge className="bg-amber-500 text-white hover:bg-amber-500 text-[11px]">
+                        {cls.pendingCount} chờ duyệt
+                      </Badge>
+                    )}
                   </div>
+                  <p className="text-xs text-slate-500 truncate">
+                    {cls.courseTitle} • {cls.activeCount} học viên active
+                  </p>
+                </div>
 
-                  <div className="sm:w-52 shrink-0 space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500">Đã nộp bài</span>
-                      <span className="font-semibold text-indigo-700">
-                        {doneStudents}/{activeCount} ({rate}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-indigo-600"
-                        style={{ width: `${rate}%` }}
-                      />
-                    </div>
+                <div className="sm:w-52 shrink-0 space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Đã nộp bài</span>
+                    <span className="font-semibold text-indigo-700">
+                      {cls.doneStudents}/{cls.activeCount} ({cls.rate}%)
+                    </span>
                   </div>
-                </Link>
-              );
-            })
+                  <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-indigo-600"
+                      style={{ width: `${cls.rate}%` }}
+                    />
+                  </div>
+                </div>
+              </Link>
+            ))
           )}
         </CardContent>
       </Card>

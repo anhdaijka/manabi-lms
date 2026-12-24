@@ -1,19 +1,31 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import {
   ClassroomsClient,
   type ClassroomListItem,
 } from "@/components/studio/classrooms-client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function StudioClassroomsLoader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type StudioClassroomsData =
+  | { status: "unauthenticated" }
+  | { status: "no_workspace" }
+  | {
+      status: "ok";
+      workspaceId: string;
+      canEdit: boolean;
+      courses: Array<{ id: string; title: string }>;
+      classrooms: ClassroomListItem[];
+    };
 
-  if (!user) redirect("/login?redirect=%2Fstudio%2Fclassrooms");
+async function getStudioClassroomsData(): Promise<StudioClassroomsData> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const { data: membership } = await supabase
     .from("workspace_members")
@@ -22,7 +34,7 @@ async function StudioClassroomsLoader() {
     .limit(1)
     .maybeSingle();
 
-  if (!membership) redirect("/onboarding");
+  if (!membership) return { status: "no_workspace" };
 
   const [coursesRes, classroomsRes] = await Promise.all([
     supabase
@@ -58,12 +70,30 @@ async function StudioClassroomsLoader() {
     };
   });
 
+  return {
+    status: "ok",
+    workspaceId: membership.workspace_id,
+    canEdit: membership.role === "owner",
+    courses: coursesRes.data ?? [],
+    classrooms,
+  };
+}
+
+async function StudioClassroomsLoader() {
+  const data = await getStudioClassroomsData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Fstudio%2Fclassrooms");
+  }
+  if (data.status === "no_workspace") {
+    redirect("/onboarding");
+  }
+
   return (
     <ClassroomsClient
-      workspaceId={membership.workspace_id}
-      canEdit={membership.role === "owner"}
-      courses={coursesRes.data ?? []}
-      classrooms={classrooms}
+      workspaceId={data.workspaceId}
+      canEdit={data.canEdit}
+      courses={data.courses}
+      classrooms={data.classrooms}
     />
   );
 }

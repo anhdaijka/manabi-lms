@@ -1,18 +1,29 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createCacheClient, getClaimsUser } from "@/lib/supabase/server";
 import { LearnShell } from "@/components/learn/learn-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function LearnShellLoader({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+type LearnShellData =
+  | { status: "unauthenticated" }
+  | {
+      status: "ok";
+      user: {
+        email: string;
+        fullName: string;
+        avatarUrl: string | null;
+      };
+      hasWorkspace: boolean;
+    };
 
-  if (!user) {
-    redirect("/login?redirect=%2Flearn");
-  }
+async function getLearnShellData(): Promise<LearnShellData> {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+
+  const supabase = await createCacheClient();
+  const user = await getClaimsUser(supabase);
+  if (!user) return { status: "unauthenticated" };
 
   const [profileRes, membershipRes] = await Promise.all([
     supabase
@@ -26,15 +37,25 @@ async function LearnShellLoader({ children }: { children: React.ReactNode }) {
       .eq("user_id", user.id),
   ]);
 
+  return {
+    status: "ok",
+    user: {
+      email: profileRes.data?.email ?? user.email,
+      fullName: profileRes.data?.full_name ?? "",
+      avatarUrl: profileRes.data?.avatar_url ?? null,
+    },
+    hasWorkspace: (membershipRes.count ?? 0) > 0,
+  };
+}
+
+async function LearnShellLoader({ children }: { children: React.ReactNode }) {
+  const data = await getLearnShellData();
+  if (data.status === "unauthenticated") {
+    redirect("/login?redirect=%2Flearn");
+  }
+
   return (
-    <LearnShell
-      user={{
-        email: profileRes.data?.email ?? user.email ?? "",
-        fullName: profileRes.data?.full_name ?? "",
-        avatarUrl: profileRes.data?.avatar_url ?? null,
-      }}
-      hasWorkspace={(membershipRes.count ?? 0) > 0}
-    >
+    <LearnShell user={data.user} hasWorkspace={data.hasWorkspace}>
       {children}
     </LearnShell>
   );

@@ -149,6 +149,7 @@ export function StudioShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 onClick={onNavigate}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors min-h-11",
@@ -172,6 +173,7 @@ export function StudioShell({
         <div className="p-3 space-y-2 border-t border-slate-200">
           <Link
             href="/learn"
+            prefetch={true}
             onClick={onNavigate}
             className={cn(
               buttonVariants({ variant: "outline" }),
@@ -261,6 +263,7 @@ export function StudioShell({
 
           <Link
             href="/learn"
+            prefetch={true}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
               "min-h-9 shrink-0 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
