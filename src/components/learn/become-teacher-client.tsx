@@ -145,7 +145,7 @@ export function BecomeTeacherClient({
       <div>
         <Link
           href="/learn"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           Quay lại trang học tập
@@ -153,21 +153,21 @@ export function BecomeTeacherClient({
       </div>
 
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Đăng ký làm Giáo viên
         </h1>
-        <p className="text-sm text-slate-600 leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           Mặc định mỗi tài khoản là Học sinh. Bạn có thể gửi đơn chờ quản trị viên
           xét duyệt hoặc nhập Mã mời Giáo viên để mở ngay 1 Workspace riêng.
         </p>
       </div>
 
       {migrationPending && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div>
             <p className="font-medium">Hệ thống đang chờ cập nhật cơ sở dữ liệu</p>
-            <p className="mt-0.5 text-amber-700">
+            <p className="mt-0.5 text-amber-700 dark:text-amber-300">
               Quản trị viên cần chạy SQL Migration 010 trên Supabase trước khi tiếp
               nhận đơn đăng ký hoặc mã mời Giáo viên.
             </p>
@@ -179,7 +179,7 @@ export function BecomeTeacherClient({
       <div
         role="tablist"
         aria-label="Phương thức kích hoạt quyền Giáo viên"
-        className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+        className="grid grid-cols-2 rounded-xl border border-border bg-muted/80 p-1"
       >
         <button
           type="button"
@@ -189,8 +189,8 @@ export function BecomeTeacherClient({
           className={cn(
             "flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors",
             mode === "request"
-              ? "bg-white text-slate-900 shadow-xs"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
           )}
         >
           <Send className="h-4 w-4" />
@@ -204,8 +204,8 @@ export function BecomeTeacherClient({
           className={cn(
             "flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors",
             mode === "invite"
-              ? "bg-white text-slate-900 shadow-xs"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
           )}
         >
           <KeyRound className="h-4 w-4" />
@@ -215,45 +215,45 @@ export function BecomeTeacherClient({
 
       {/* Mode 1: Submit Request */}
       {mode === "request" && hasPendingRequest ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+        <section className="rounded-xl border border-border bg-card p-6 space-y-5">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
               <Clock className="h-5 w-5" />
             </span>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-foreground">
                 Đơn đăng ký đang chờ phê duyệt
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 Quản trị viên sẽ xem xét thông tin của bạn. Khi được duyệt, hệ thống
                 tự tạo sẵn 1 Workspace và mở Teacher Studio trong menu tài khoản.
               </p>
             </div>
           </div>
 
-          <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/50 text-sm">
+          <dl className="divide-y divide-border/70 rounded-lg border border-border bg-muted/40 text-sm">
             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <dt className="text-slate-500">Không gian dạy học</dt>
-              <dd className="font-medium text-slate-900 text-right">
+              <dt className="text-muted-foreground">Không gian dạy học</dt>
+              <dd className="font-medium text-foreground text-right">
                 {latestRequest?.workspace_name || workspaceName}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <dt className="text-slate-500">Đường dẫn (slug)</dt>
-              <dd className="font-mono text-xs text-slate-800">
+              <dt className="text-muted-foreground">Đường dẫn (slug)</dt>
+              <dd className="font-mono text-xs text-foreground">
                 /{latestRequest?.workspace_slug || workspaceSlug}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <dt className="text-slate-500">Môn giảng dạy</dt>
-              <dd className="font-medium text-slate-900">
+              <dt className="text-muted-foreground">Môn giảng dạy</dt>
+              <dd className="font-medium text-foreground">
                 {SUBJECT_PRESETS[latestRequest?.default_subject || defaultSubject].label}
               </dd>
             </div>
             {latestRequest?.created_at && (
               <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-slate-500">Thời gian gửi</dt>
-                <dd className="tabular-nums text-slate-700">
+                <dt className="text-muted-foreground">Thời gian gửi</dt>
+                <dd className="tabular-nums text-foreground/90">
                   {formatDateTime(latestRequest.created_at)}
                 </dd>
               </div>
@@ -261,7 +261,7 @@ export function BecomeTeacherClient({
           </dl>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-sm">
-            <p className="text-slate-500">
+            <p className="text-muted-foreground">
               Đã nhận được Mã mời Giáo viên từ quản trị viên?
             </p>
             <Button
@@ -277,18 +277,18 @@ export function BecomeTeacherClient({
           </div>
         </section>
       ) : (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+        <section className="rounded-xl border border-border bg-card p-6 space-y-5">
           {mode === "request" && latestRequest?.status === "rejected" && (
-            <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <div className="flex items-start gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <div className="space-y-0.5">
                 <p className="font-medium">
                   Đơn đăng ký trước đó chưa được phê duyệt
                 </p>
                 {latestRequest.admin_note && (
-                  <p className="text-rose-700">Lý do: {latestRequest.admin_note}</p>
+                  <p className="text-rose-700 dark:text-rose-300">Lý do: {latestRequest.admin_note}</p>
                 )}
-                <p className="text-rose-700">
+                <p className="text-rose-700 dark:text-rose-300">
                   Bạn có thể cập nhật lại thông tin và gửi đơn mới bên dưới.
                 </p>
               </div>
@@ -313,7 +313,7 @@ export function BecomeTeacherClient({
                   disabled={isPending || migrationPending}
                   className="min-h-11 font-mono uppercase tracking-wider"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Nhập mã do quản trị viên cấp để tự động tạo Workspace và mở Teacher
                   Studio ngay lập tức.
                 </p>
@@ -339,7 +339,7 @@ export function BecomeTeacherClient({
               <div className="space-y-1.5">
                 <Label htmlFor="teacher-ws-slug">Đường dẫn (slug)</Label>
                 <div className="flex items-center">
-                  <span className="inline-flex min-h-11 items-center rounded-l-md border border-r-0 border-slate-200 bg-slate-50 px-2.5 text-xs font-mono text-slate-500">
+                  <span className="inline-flex min-h-11 items-center rounded-l-md border border-r-0 border-border bg-muted/50 px-2.5 text-xs font-mono text-muted-foreground">
                     /
                   </span>
                   <Input
@@ -378,28 +378,28 @@ export function BecomeTeacherClient({
                       className={cn(
                         "flex flex-col items-start rounded-lg border p-3 text-left transition-colors",
                         selected
-                          ? "border-indigo-600 bg-indigo-50/40"
-                          : "border-slate-200 bg-white hover:border-slate-300"
+                          ? "border-indigo-600 bg-indigo-500/10"
+                          : "border-border bg-card hover:border-slate-300"
                       )}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-slate-900">
+                        <span className="text-sm font-semibold text-foreground">
                           {option.label}
                         </span>
                         {selected && (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600" />
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                      <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
                         {option.description}
                       </p>
                     </button>
                   );
                 })}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Nhãn kỹ năng mặc định:{" "}
-                <span className="font-medium text-slate-700">
+                <span className="font-medium text-foreground/90">
                   {activeSubjectPreset.skillTags.join(" · ")}
                 </span>
               </p>
@@ -408,7 +408,7 @@ export function BecomeTeacherClient({
             <div className="space-y-1.5">
               <Label htmlFor="teacher-ws-bio">
                 Giới thiệu ngắn{" "}
-                <span className="font-normal text-slate-400">
+                <span className="font-normal text-muted-foreground/80">
                   (môn dạy, đối tượng học viên hoặc mục đích sử dụng)
                 </span>
               </Label>
@@ -423,7 +423,7 @@ export function BecomeTeacherClient({
               />
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 border-t border-slate-100 pt-4">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 border-t border-border/70 pt-4">
               <Button
                 type="submit"
                 disabled={isPending || migrationPending}

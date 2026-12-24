@@ -21,22 +21,22 @@ import { cn } from "@/lib/utils";
 const STATUS_BADGE = {
   present: {
     label: "Có mặt",
-    className: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
     Icon: UserCheck,
   },
   late: {
     label: "Đi muộn",
-    className: "bg-amber-100 text-amber-800 border-amber-200",
+    className: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
     Icon: Clock,
   },
   absent_excused: {
     label: "Vắng có phép",
-    className: "bg-sky-100 text-sky-800 border-sky-200",
+    className: "bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/30",
     Icon: Clock,
   },
   absent: {
     label: "Vắng",
-    className: "bg-rose-100 text-rose-800 border-rose-200",
+    className: "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30",
     Icon: UserX,
   },
 } as const;
@@ -120,15 +120,15 @@ async function StudentSessionsLoader({
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/learn"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold text-slate-900">
+            <h1 className="truncate text-xl font-bold text-foreground">
               {classroom.name}
             </h1>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-muted-foreground">
               {courseRecord?.title ?? "Khóa học"}
             </p>
           </div>
@@ -137,7 +137,7 @@ async function StudentSessionsLoader({
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <Link
             href={`/learn/classrooms/${classroomId}`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 inline-flex items-center"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-xs sm:text-sm font-medium text-foreground/90 hover:bg-muted/70 min-h-10 inline-flex items-center"
           >
             Lộ trình học
           </Link>
@@ -149,7 +149,7 @@ async function StudentSessionsLoader({
           </Link>
           <Link
             href={`/learn/mistakes?classroomId=${classroomId}`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 inline-flex items-center"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-xs sm:text-sm font-medium text-foreground/90 hover:bg-muted/70 min-h-10 inline-flex items-center"
           >
             Sổ lỗi sai lớp này
           </Link>
@@ -158,13 +158,13 @@ async function StudentSessionsLoader({
 
       {/* Sessions Timeline */}
       {sessions.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white">
+        <Card className="border-dashed border-border bg-card">
           <CardContent className="py-12 text-center space-y-2">
             <CalendarDays className="mx-auto h-10 w-10 text-slate-300" />
-            <p className="font-semibold text-slate-900">
+            <p className="font-semibold text-foreground">
               Chưa có nhật ký buổi học nào
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Giáo viên sẽ cập nhật tóm tắt và điểm danh sau mỗi buổi học.
             </p>
           </CardContent>
@@ -198,7 +198,7 @@ async function StudentSessionsLoader({
             );
 
             return (
-              <Card key={session.id} className="bg-white border-slate-200">
+              <Card key={session.id} className="bg-card border-border">
                 <CardContent className="p-5 space-y-3.5">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="space-y-1">
@@ -208,12 +208,12 @@ async function StudentSessionsLoader({
                             Buổi #{session.session_number}
                           </Badge>
                         )}
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                           <CalendarDays className="h-3.5 w-3.5" />
                           {formatDateVN(session.session_date)}
                         </span>
                       </div>
-                      <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                      <h2 className="text-base sm:text-lg font-bold text-foreground">
                         {session.title}
                       </h2>
                     </div>
@@ -232,25 +232,25 @@ async function StudentSessionsLoader({
                   </div>
 
                   {myAtt?.note && (
-                    <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                      <MessageSquare className="h-4 w-4 shrink-0 mt-0.5 text-slate-400" />
+                    <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-foreground/90">
+                      <MessageSquare className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground/80" />
                       <span>Ghi chú giáo viên: {myAtt.note}</span>
                     </div>
                   )}
 
                   {session.summary && (
-                    <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
+                    <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
                       {session.summary}
                     </p>
                   )}
 
                   {(linkedLessons.length > 0 || linkedAssignments.length > 0) && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border/70">
                       {linkedLessons.map((lid) => (
                         <Link
                           key={lid}
                           href={`/learn/classrooms/${classroomId}/lessons/${lid}`}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 text-sm font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20"
                         >
                           <BookOpen className="h-4 w-4" />
                           {lessonTitleMap.get(lid)}
@@ -262,7 +262,7 @@ async function StudentSessionsLoader({
                           <Link
                             key={aid}
                             href={`/learn/classrooms/${classroomId}/lessons/${asg.lessonId}/assignments/${aid}`}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-sm font-medium text-sky-800 hover:bg-sky-100"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-medium text-sky-800 dark:text-sky-300 hover:bg-sky-500/20"
                           >
                             <ClipboardList className="h-4 w-4" />
                             {asg.title}

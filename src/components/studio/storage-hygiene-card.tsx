@@ -53,10 +53,10 @@ export function StorageHygieneCard({
   }
 
   return (
-    <Card className="border-slate-200 bg-white shadow-xs">
+    <Card className="border-border bg-card shadow-xs">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg text-slate-900">
-          <HardDrive className="h-5 w-5 text-slate-600" />
+        <CardTitle className="flex items-center gap-2 text-lg text-foreground">
+          <HardDrive className="h-5 w-5 text-muted-foreground" />
           Dung lượng &amp; Dọn dẹp Media hết hạn
         </CardTitle>
         <CardDescription>
@@ -67,13 +67,13 @@ export function StorageHygieneCard({
       </CardHeader>
       <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <p className="text-sm font-medium text-slate-900">
+          <p className="text-sm font-medium text-foreground">
             Bài nộp có media hết hạn:{" "}
-            <span className={count > 0 ? "text-amber-700 font-bold" : "text-emerald-700 font-bold"}>
+            <span className={count > 0 ? "text-amber-700 font-bold" : "text-emerald-700 dark:text-emerald-300 font-bold"}>
               {count}
             </span>
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             {count > 0
               ? "Bấm nút bên cạnh để giải phóng dung lượng Supabase Storage."
               : "Hiện không có file media nào hết hạn cần dọn dẹp."}
@@ -85,7 +85,7 @@ export function StorageHygieneCard({
           variant="outline"
           disabled={!canEdit || count === 0 || isCleaning}
           onClick={() => void handleCleanup()}
-          className="min-h-11 shrink-0 border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+          className="min-h-11 shrink-0 border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 disabled:opacity-50"
         >
           {isCleaning ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

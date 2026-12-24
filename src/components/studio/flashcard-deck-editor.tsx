@@ -305,7 +305,7 @@ export function FlashcardDeckEditor({
     <div className="space-y-4">
       {canEdit && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Tổng cộng <strong>{cards.length}</strong> thẻ từ vựng trong bài học.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -316,7 +316,7 @@ export function FlashcardDeckEditor({
                 setImportRows([]);
                 setImportOpen(true);
               }}
-              className="min-h-10 bg-white"
+              className="min-h-10 bg-card"
             >
               <Upload className="mr-1.5 h-4 w-4" />
               Import Excel / CSV
@@ -334,16 +334,16 @@ export function FlashcardDeckEditor({
       )}
 
       {cards.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center space-y-2">
-          <p className="font-semibold text-slate-900">
+        <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center space-y-2">
+          <p className="font-semibold text-foreground">
             Chưa có thẻ Flashcard nào
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Thêm thẻ thủ công hoặc nhập hàng loạt từ tệp CSV / Excel.
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+        <div className="rounded-xl border border-border bg-card overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -358,19 +358,19 @@ export function FlashcardDeckEditor({
             <TableBody>
               {cards.map((card) => (
                 <TableRow key={card.id}>
-                  <TableCell className="font-semibold text-slate-900 text-base">
+                  <TableCell className="font-semibold text-foreground text-base">
                     {card.front_text}
                   </TableCell>
-                  <TableCell className="text-slate-600">
+                  <TableCell className="text-muted-foreground">
                     {card.reading_text || "—"}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500 uppercase">
+                  <TableCell className="text-xs text-muted-foreground uppercase">
                     {card.han_viet || "—"}
                   </TableCell>
-                  <TableCell className="text-slate-800">
+                  <TableCell className="text-foreground">
                     {card.back_meaning}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-600 max-w-[260px] truncate">
+                  <TableCell className="text-xs text-muted-foreground max-w-[260px] truncate">
                     {card.example_sentence || "—"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -379,7 +379,7 @@ export function FlashcardDeckEditor({
                         type="button"
                         onClick={() => speak(card.reading_text || card.front_text)}
                         aria-label="Nghe phát âm TTS"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-emerald-500/15 hover:text-emerald-700"
                       >
                         <Volume2 className="h-4 w-4" />
                       </button>
@@ -389,7 +389,7 @@ export function FlashcardDeckEditor({
                             type="button"
                             onClick={() => openEdit(card)}
                             aria-label="Sửa thẻ"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-muted hover:text-foreground"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -397,7 +397,7 @@ export function FlashcardDeckEditor({
                             type="button"
                             onClick={() => void handleDelete(card)}
                             aria-label="Xóa thẻ"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -414,7 +414,7 @@ export function FlashcardDeckEditor({
 
       {/* Add / Edit Flashcard Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-card">
           <DialogHeader>
             <DialogTitle>
               {editingCard ? "Chỉnh sửa thẻ Flashcard" : "Thêm thẻ Flashcard"}
@@ -518,7 +518,7 @@ export function FlashcardDeckEditor({
 
       {/* Bulk CSV / Excel Import Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="sm:max-w-3xl max-h-[88vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-3xl max-h-[88vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>Import Flashcard từ Excel / CSV</DialogTitle>
             <DialogDescription>
@@ -564,19 +564,19 @@ export function FlashcardDeckEditor({
             {importRows.length > 0 && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+                  <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15">
                     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                     {validCount} dòng hợp lệ
                   </Badge>
                   {errorCount > 0 && (
-                    <Badge className="bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-50">
+                    <Badge className="bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/15">
                       <XCircle className="mr-1 h-3.5 w-3.5" />
                       {errorCount} dòng lỗi
                     </Badge>
                   )}
                 </div>
 
-                <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
+                <div className="max-h-72 overflow-auto rounded-lg border border-border">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -591,7 +591,7 @@ export function FlashcardDeckEditor({
                         <TableRow
                           key={row.rowNumber}
                           className={
-                            row.valid ? "bg-emerald-50/30" : "bg-rose-50/60"
+                            row.valid ? "bg-emerald-500/10" : "bg-rose-500/10"
                           }
                         >
                           <TableCell className="font-mono text-xs">
@@ -605,11 +605,11 @@ export function FlashcardDeckEditor({
                           </TableCell>
                           <TableCell className="text-xs">
                             {row.valid ? (
-                              <span className="text-emerald-700 font-medium">
+                              <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                                 Hợp lệ
                               </span>
                             ) : (
-                              <span className="text-rose-700">
+                              <span className="text-rose-700 dark:text-rose-300">
                                 {row.errors.join("; ")}
                               </span>
                             )}

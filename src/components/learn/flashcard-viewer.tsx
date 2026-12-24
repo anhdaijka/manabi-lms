@@ -326,7 +326,7 @@ export function FlashcardViewer({
 
         {/* Mode Switcher */}
         {cards.length >= 2 && (
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-1.5">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1.5">
             <button
               type="button"
               onClick={() => setStudyMode("flip")}
@@ -334,7 +334,7 @@ export function FlashcardViewer({
                 "min-h-10 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors",
                 studyMode === "flip"
                   ? "bg-emerald-600 text-white"
-                  : "text-slate-600 hover:bg-slate-50"
+                  : "text-muted-foreground hover:bg-muted/70"
               )}
             >
               <Layers className="h-4 w-4" />
@@ -347,7 +347,7 @@ export function FlashcardViewer({
                 "min-h-10 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors",
                 studyMode === "quiz"
                   ? "bg-indigo-600 text-white"
-                  : "text-slate-600 hover:bg-slate-50"
+                  : "text-muted-foreground hover:bg-muted/70"
               )}
             >
               <HelpCircle className="h-4 w-4" />
@@ -359,16 +359,16 @@ export function FlashcardViewer({
         {/* Active Recall Mini-Quiz Mode */}
         {studyMode === "quiz" ? (
           quizDone ? (
-            <Card className="bg-white border-indigo-200">
+            <Card className="bg-card border-indigo-500/30">
               <CardContent className="py-12 text-center space-y-4">
-                <p className="text-2xl font-bold text-slate-900">
+                <p className="text-2xl font-bold text-foreground">
                   Kết quả: {quizScore}/{quizQuestions.length} câu đúng 🎉
                 </p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted-foreground">
                   Các từ trả lời đúng đã tự động đánh dấu{" "}
-                  <strong className="text-emerald-700">Đã thuộc</strong>; các từ
+                  <strong className="text-emerald-700 dark:text-emerald-300">Đã thuộc</strong>; các từ
                   sai được đưa về{" "}
-                  <strong className="text-amber-700">Đang học</strong>.
+                  <strong className="text-amber-700 dark:text-amber-300">Đang học</strong>.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {quizWrongCardIds.length > 0 && (
@@ -401,22 +401,22 @@ export function FlashcardViewer({
             </Card>
           ) : (
             activeQuizQ && (
-              <Card className="bg-white border-indigo-200 shadow-sm">
+              <Card className="bg-card border-indigo-500/30 shadow-sm">
                 <CardContent className="p-5 sm:p-6 space-y-5">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>
                       Câu {quizIdx + 1} / {quizQuestions.length}
-                      <span className="hidden sm:inline text-slate-400">
+                      <span className="hidden sm:inline text-muted-foreground/80">
                         {" "}
                         • Phím 1–4 chọn, Enter tiếp
                       </span>
                     </span>
-                    <span className="font-semibold text-indigo-700">
+                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                       Đúng: {quizScore}
                     </span>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className="h-full bg-indigo-600 transition-all"
                       style={{
@@ -425,11 +425,11 @@ export function FlashcardViewer({
                     />
                   </div>
 
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-6 text-center space-y-2">
-                    <p className="text-xs font-medium text-slate-500">
+                  <div className="rounded-xl bg-muted/50 border border-border p-6 text-center space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Chọn nghĩa tiếng Việt đúng cho từ sau:
                     </p>
-                    <p className="text-3xl sm:text-4xl font-bold text-slate-900">
+                    <p className="text-3xl sm:text-4xl font-bold text-foreground">
                       {activeQuizQ.frontText}
                     </p>
                     {activeQuizQ.readingText && (
@@ -446,7 +446,7 @@ export function FlashcardViewer({
                           audio_url: activeQuizQ.audioUrl,
                         })
                       }
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50 min-h-9"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-card px-3.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/15 min-h-9"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       Nghe phát âm
@@ -467,14 +467,14 @@ export function FlashcardViewer({
                           className={cn(
                             "min-h-12 rounded-xl border-2 p-3.5 text-left text-sm font-medium flex items-center justify-between gap-2 transition-colors",
                             revealed && isCorrect
-                              ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                              ? "border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300"
                               : revealed && picked && !isCorrect
-                                ? "border-rose-500 bg-rose-50 text-rose-900"
-                                : "border-slate-200 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40"
+                                ? "border-rose-500 bg-rose-500/10 text-rose-900 dark:text-rose-300"
+                                : "border-border bg-card text-foreground hover:border-indigo-400 hover:bg-indigo-500/15/40"
                           )}
                         >
                           <span>
-                            <span className="text-xs font-bold text-slate-400 mr-1.5">
+                            <span className="text-xs font-bold text-muted-foreground/80 mr-1.5">
                               {idx + 1}.
                             </span>
                             {opt.text}
@@ -491,7 +491,7 @@ export function FlashcardViewer({
                   </div>
 
                   {quizPickedId !== null && (
-                    <div className="flex justify-end pt-2 border-t border-slate-100">
+                    <div className="flex justify-end pt-2 border-t border-border/70">
                       <Button
                         type="button"
                         onClick={handleQuizNext}
@@ -519,7 +519,7 @@ export function FlashcardViewer({
                     "rounded-lg px-3 py-2 text-xs sm:text-sm font-medium min-h-10",
                     filterMode === "all"
                       ? "bg-emerald-600 text-white"
-                      : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      : "bg-card border border-border text-muted-foreground hover:bg-muted/70"
                   )}
                 >
                   Tất cả ({cards.length})
@@ -531,7 +531,7 @@ export function FlashcardViewer({
                     "rounded-lg px-3 py-2 text-xs sm:text-sm font-medium min-h-10",
                     filterMode === "learning"
                       ? "bg-amber-500 text-white"
-                      : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      : "bg-card border border-border text-muted-foreground hover:bg-muted/70"
                   )}
                 >
                   Chưa thuộc ({learningCount})
@@ -548,7 +548,7 @@ export function FlashcardViewer({
                     );
                     setFlipped(false);
                   }}
-                  className="min-h-10 bg-white text-xs"
+                  className="min-h-10 bg-card text-xs"
                   title="Đảo chiều học"
                 >
                   <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" />
@@ -564,8 +564,8 @@ export function FlashcardViewer({
                   className={cn(
                     "min-h-10 text-xs",
                     autoSpeak
-                      ? "border-emerald-400 bg-emerald-50 text-emerald-700"
-                      : "bg-white text-slate-600"
+                      ? "border-emerald-400 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "bg-card text-muted-foreground"
                   )}
                   title="Tự động phát âm khi chuyển thẻ"
                 >
@@ -577,7 +577,7 @@ export function FlashcardViewer({
                   variant="outline"
                   size="sm"
                   onClick={handleShuffle}
-                  className="min-h-10 bg-white text-xs"
+                  className="min-h-10 bg-card text-xs"
                 >
                   <Shuffle className="mr-1.5 h-3.5 w-3.5" />
                   Xáo trộn
@@ -587,15 +587,15 @@ export function FlashcardViewer({
 
             {/* Deck body */}
             {cards.length === 0 ? (
-              <Card className="bg-white border-dashed border-slate-300">
-                <CardContent className="py-12 text-center text-sm text-slate-500">
+              <Card className="bg-card border-dashed border-border">
+                <CardContent className="py-12 text-center text-sm text-muted-foreground">
                   Bài học này chưa có thẻ Flashcard nào.
                 </CardContent>
               </Card>
             ) : deckCards.length === 0 ? (
-              <Card className="bg-white border-emerald-200">
+              <Card className="bg-card border-emerald-500/30">
                 <CardContent className="py-12 text-center space-y-3">
-                  <p className="text-lg font-bold text-emerald-700">
+                  <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
                     Tuyệt vời! Bạn đã thuộc tất cả {cards.length} thẻ 🎉
                   </p>
                   <Button
@@ -609,14 +609,14 @@ export function FlashcardViewer({
                 </CardContent>
               </Card>
             ) : finished ? (
-              <Card className="bg-white border-emerald-200">
+              <Card className="bg-card border-emerald-500/30">
                 <CardContent className="py-12 text-center space-y-4">
-                  <p className="text-xl font-bold text-slate-900">
+                  <p className="text-xl font-bold text-foreground">
                     Hoàn thành lượt ôn tập! 🎉
                   </p>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     Đã thuộc:{" "}
-                    <strong className="text-emerald-700">{knownCount}</strong> •
+                    <strong className="text-emerald-700 dark:text-emerald-300">{knownCount}</strong> •
                     Chưa thuộc:{" "}
                     <strong className="text-amber-600">{learningCount}</strong>
                   </p>
@@ -662,7 +662,7 @@ export function FlashcardViewer({
             ) : (
               currentCard && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>
                       Thẻ {currentIdx + 1} / {deckCards.length}
                     </span>
@@ -683,7 +683,7 @@ export function FlashcardViewer({
                   >
                     <div
                       className={cn(
-                        "relative w-full min-h-[310px] sm:min-h-[340px] rounded-2xl border border-slate-200 bg-white shadow-sm transition-transform duration-500 [transform-style:preserve-3d]",
+                        "relative w-full min-h-[310px] sm:min-h-[340px] clay-card transition-transform duration-500 [transform-style:preserve-3d]",
                         flipped && "[transform:rotateY(180deg)]"
                       )}
                     >
@@ -694,8 +694,8 @@ export function FlashcardViewer({
                           className={cn(
                             "mb-4",
                             currentCard.status === "known"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-amber-200 bg-amber-50 text-amber-700"
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                           )}
                         >
                           {currentCard.status === "known"
@@ -704,7 +704,7 @@ export function FlashcardViewer({
                         </Badge>
                         {direction === "front_to_back" ? (
                           <>
-                            <p className="text-4xl sm:text-5xl font-bold tracking-wide text-slate-900">
+                            <p className="text-4xl sm:text-5xl font-bold tracking-wide text-foreground">
                               {currentCard.front_text}
                             </p>
                             <button
@@ -713,7 +713,7 @@ export function FlashcardViewer({
                                 e.stopPropagation();
                                 speakCard(currentCard);
                               }}
-                              className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 min-h-11"
+                              className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 min-h-11"
                             >
                               <Volume2 className="h-4 w-4" />
                               Nghe phát âm
@@ -721,41 +721,41 @@ export function FlashcardViewer({
                           </>
                         ) : (
                           <>
-                            <p className="text-2xl sm:text-3xl font-bold text-slate-900">
+                            <p className="text-2xl sm:text-3xl font-bold text-foreground">
                               {currentCard.back_meaning}
                             </p>
                             {currentCard.han_viet && (
-                              <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
+                              <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                                 {currentCard.han_viet}
                               </p>
                             )}
                           </>
                         )}
-                        <p className="mt-5 inline-flex items-center gap-1 text-xs text-slate-400">
+                        <p className="mt-5 inline-flex items-center gap-1 text-xs text-muted-foreground/80">
                           <RotateCw className="h-3.5 w-3.5" />
                           Chạm để lật xem đáp án
                         </p>
                       </div>
 
                       {/* Back */}
-                      <div className="absolute inset-0 overflow-y-auto flex flex-col items-center justify-center p-6 text-center rounded-2xl bg-emerald-50/40 [backface-visibility:hidden] [transform:rotateY(180deg)] space-y-2.5">
+                      <div className="absolute inset-0 overflow-y-auto flex flex-col items-center justify-center p-6 text-center rounded-2xl bg-emerald-500/10 [backface-visibility:hidden] [transform:rotateY(180deg)] space-y-2.5">
                         {direction === "back_to_front" && (
-                          <p className="text-3xl sm:text-4xl font-bold text-slate-900">
+                          <p className="text-3xl sm:text-4xl font-bold text-foreground">
                             {currentCard.front_text}
                           </p>
                         )}
                         {currentCard.reading_text && (
-                          <p className="text-xl font-medium text-emerald-700">
+                          <p className="text-xl font-medium text-emerald-700 dark:text-emerald-300">
                             {currentCard.reading_text}
                           </p>
                         )}
                         {currentCard.han_viet && (
-                          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                             {currentCard.han_viet}
                           </p>
                         )}
                         {direction === "front_to_back" && (
-                          <p className="text-2xl sm:text-3xl font-bold text-slate-900 pt-1">
+                          <p className="text-2xl sm:text-3xl font-bold text-foreground pt-1">
                             {currentCard.back_meaning}
                           </p>
                         )}
@@ -765,18 +765,18 @@ export function FlashcardViewer({
                             e.stopPropagation();
                             speakCard(currentCard);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 min-h-9"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-card px-3.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 min-h-9"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                           Nghe phát âm
                         </button>
                         {currentCard.example_sentence && (
-                          <div className="mt-2 w-full max-w-md rounded-xl border border-emerald-200/70 bg-white p-3.5 text-sm space-y-1">
-                            <p className="text-slate-900 leading-[2.45]">
+                          <div className="mt-2 w-full max-w-md rounded-xl border border-emerald-500/30/70 bg-card p-3.5 text-sm space-y-1">
+                            <p className="text-foreground leading-[2.45]">
                               <FuriganaText text={currentCard.example_sentence} />
                             </p>
                             {currentCard.example_translation && (
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-muted-foreground">
                                 {currentCard.example_translation}
                               </p>
                             )}
@@ -792,7 +792,7 @@ export function FlashcardViewer({
                       type="button"
                       variant="outline"
                       onClick={() => void handleMark("learning")}
-                      className="min-h-12 border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 text-sm sm:text-base font-semibold"
+                      className="min-h-12 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 text-sm sm:text-base font-semibold"
                     >
                       <X className="mr-2 h-4 w-4" />
                       Chưa thuộc (1)

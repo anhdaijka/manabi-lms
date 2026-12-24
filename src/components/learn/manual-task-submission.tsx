@@ -158,16 +158,16 @@ export function ManualTaskSubmission({
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href={backHref}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted"
               aria-label="Quay lại bài học"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="min-w-0">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Bài tập Nói / Viết • Tối đa {assignment.max_score} điểm
               </p>
-              <h1 className="truncate font-bold text-slate-900">
+              <h1 className="truncate font-bold text-foreground">
                 {assignment.title}
               </h1>
             </div>
@@ -176,14 +176,14 @@ export function ManualTaskSubmission({
         </div>
 
         {/* Instructions & Rubric */}
-        <Card className="bg-white border-slate-200 shadow-xs">
+        <Card className="bg-card border-border shadow-xs">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-base">Đề bài &amp; Yêu cầu</CardTitle>
               {dueAt && (
                 <Badge
                   variant="outline"
-                  className="text-amber-700 bg-amber-50 border-amber-200"
+                  className="text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30"
                 >
                   Hạn nộp: {new Date(dueAt).toLocaleString("vi-VN")}
                 </Badge>
@@ -194,12 +194,12 @@ export function ManualTaskSubmission({
             {assignment.instructions ? (
               <RichFuriganaMarkdown markdown={assignment.instructions} />
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 Hoàn thành bài làm và gửi theo các định dạng bên dưới.
               </p>
             )}
             {assignment.rubric_text && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs sm:text-sm text-amber-900">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs sm:text-sm text-amber-900 dark:text-amber-300">
                 <p className="font-semibold mb-1">Tiêu chí chấm điểm:</p>
                 <p className="whitespace-pre-wrap">{assignment.rubric_text}</p>
               </div>
@@ -214,8 +214,8 @@ export function ManualTaskSubmission({
             <Card
               className={
                 latestSubmission.status === "graded"
-                  ? "border-emerald-300 bg-emerald-50/50"
-                  : "border-amber-300 bg-amber-50/60"
+                  ? "border-emerald-500/40 bg-emerald-500/10"
+                  : "border-amber-500/40 bg-amber-500/10"
               }
             >
               <CardHeader className="pb-2">
@@ -239,13 +239,13 @@ export function ManualTaskSubmission({
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 {latestSubmission.teacher_feedback_text && (
-                  <p className="whitespace-pre-wrap text-slate-800">
+                  <p className="whitespace-pre-wrap text-foreground">
                     {latestSubmission.teacher_feedback_text}
                   </p>
                 )}
                 {latestSubmission.teacher_feedback_audio_url && (
                   <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-600">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Audio sửa phát âm từ Giáo viên:
                     </p>
                     <AudioPlayer src={latestSubmission.teacher_feedback_audio_url} />
@@ -253,8 +253,8 @@ export function ManualTaskSubmission({
                 )}
                 {latestSubmission.status === "graded" &&
                   assignment.sample_answer && (
-                    <div className="rounded-lg border border-emerald-200 bg-white p-3 space-y-1">
-                      <p className="text-xs font-semibold text-emerald-700">
+                    <div className="rounded-lg border border-emerald-500/30 bg-card p-3 space-y-1">
+                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         Bài mẫu tham khảo:
                       </p>
                       <RichFuriganaMarkdown markdown={assignment.sample_answer} />
@@ -266,13 +266,13 @@ export function ManualTaskSubmission({
 
         {/* Submitted Waiting State */}
         {latestSubmission && latestSubmission.status === "submitted" && (
-          <Card className="border-sky-200 bg-sky-50/50">
+          <Card className="border-sky-500/30 bg-sky-500/10">
             <CardContent className="py-6 text-center space-y-2">
               <CheckCircle2 className="h-9 w-9 mx-auto text-sky-600" />
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-foreground">
                 Đã nộp bài thành công (Lần #{latestSubmission.attempt_number})
               </p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Bài làm của bạn đang chờ giáo viên chấm điểm và nhận xét.
               </p>
             </CardContent>
@@ -283,10 +283,10 @@ export function ManualTaskSubmission({
         {latestSubmission &&
           latestSubmission.status !== "in_progress" &&
           hasSubmittedContent && (
-            <Card className="bg-white border-slate-200 shadow-xs">
+            <Card className="bg-card border-border shadow-xs">
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-                  <FileText className="h-4 w-4 text-slate-500" />
+                <CardTitle className="flex items-center gap-2 text-base text-foreground">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
                   {latestSubmission.status === "redo_requested"
                     ? `Bài đã nộp lần trước (#${latestSubmission.attempt_number})`
                     : `Bài bạn đã nộp (#${latestSubmission.attempt_number})`}
@@ -294,7 +294,7 @@ export function ManualTaskSubmission({
               </CardHeader>
               <CardContent className="space-y-4">
                 {latestSubmission.manual_payload.text && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 whitespace-pre-wrap">
+                  <div className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-foreground whitespace-pre-wrap">
                     {latestSubmission.manual_payload.text}
                   </div>
                 )}
@@ -312,7 +312,7 @@ export function ManualTaskSubmission({
 
                 {latestSubmission.signed_audio_url && (
                   <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Bản ghi âm đã nộp:
                     </p>
                     <AudioPlayer src={latestSubmission.signed_audio_url} />
@@ -322,7 +322,7 @@ export function ManualTaskSubmission({
                 {latestSubmission.signed_image_urls &&
                   latestSubmission.signed_image_urls.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-xs font-medium text-slate-500">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Ảnh đã nộp (bấm để phóng to):
                       </p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -331,7 +331,7 @@ export function ManualTaskSubmission({
                             key={url}
                             type="button"
                             onClick={() => setZoomImgUrl(url)}
-                            className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 aspect-square hover:border-emerald-400"
+                            className="overflow-hidden rounded-lg border border-border bg-muted/50 aspect-square hover:border-emerald-400"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -358,7 +358,7 @@ export function ManualTaskSubmission({
             <img
               src={zoomImgUrl}
               alt="Xem ảnh lớn"
-              className="max-h-[90vh] max-w-[95vw] rounded-lg object-contain bg-white"
+              className="max-h-[90vh] max-w-[95vw] rounded-lg object-contain bg-card"
             />
           </div>
         )}
@@ -366,7 +366,7 @@ export function ManualTaskSubmission({
         {/* Submission Form */}
         {canSubmit && (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Card className="bg-white border-slate-200 shadow-xs">
+            <Card className="bg-card border-border shadow-xs">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">
                   {latestSubmission?.status === "redo_requested"
@@ -379,7 +379,7 @@ export function ManualTaskSubmission({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="manual-text">Văn bản / Đoạn viết</Label>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-muted-foreground/80">
                         {text.length} ký tự
                       </span>
                     </div>
@@ -467,7 +467,7 @@ export function ManualTaskSubmission({
                       <Label>
                         Ảnh chụp vở / bài viết (tối đa 5 ảnh, nén WebP)
                       </Label>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-muted-foreground/80">
                         {imagePaths.length}/5 ảnh
                       </span>
                     </div>
@@ -494,9 +494,9 @@ export function ManualTaskSubmission({
                         {imagePaths.map((p, idx) => (
                           <div
                             key={p}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 pl-3 pr-1 py-1 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 pl-3 pr-1 py-1 text-xs"
                           >
-                            <span className="truncate font-mono text-slate-700">
+                            <span className="truncate font-mono text-foreground/90">
                               Ảnh #{idx + 1}: {p.split("/").pop()}
                             </span>
                             <button
@@ -506,7 +506,7 @@ export function ManualTaskSubmission({
                                   prev.filter((item) => item !== p)
                                 )
                               }
-                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                               aria-label="Xóa ảnh"
                             >
                               <Trash2 className="h-4 w-4" />

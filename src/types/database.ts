@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata_json: NonNullable<Json>
+          summary: string
+          target_id: string | null
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata_json?: NonNullable<Json>
+          summary: string
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata_json?: NonNullable<Json>
+          summary?: string
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assignments: {
         Row: {
           config_json: NonNullable<Json>
@@ -208,6 +250,81 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classroom_lesson_messages: {
+        Row: {
+          author_id: string
+          author_role: string
+          classroom_id: string
+          content: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          is_pinned: boolean
+          lesson_id: string
+          mentioned_user_ids: string[]
+          parent_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          author_role: string
+          classroom_id: string
+          content: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_pinned?: boolean
+          lesson_id: string
+          mentioned_user_ids?: string[]
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          author_role?: string
+          classroom_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_pinned?: boolean
+          lesson_id?: string
+          mentioned_user_ids?: string[]
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_lesson_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_lesson_messages_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_lesson_messages_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_lesson_messages_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "classroom_lesson_messages"
             referencedColumns: ["id"]
           },
         ]
@@ -831,9 +948,14 @@ export type Database = {
           full_name: string
           id: string
           is_platform_admin: boolean
+          is_suspended: boolean
           last_study_date: string | null
           longest_streak: number
+          selected_pet_id: string
+          suspended_at: string | null
+          suspended_reason: string | null
           updated_at: string
+          xp_total: number
         }
         ComputedFields: never
         Insert: {
@@ -845,9 +967,14 @@ export type Database = {
           full_name?: string
           id: string
           is_platform_admin?: boolean
+          is_suspended?: boolean
           last_study_date?: string | null
           longest_streak?: number
+          selected_pet_id?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
+          xp_total?: number
         }
         Update: {
           avatar_url?: string | null
@@ -858,9 +985,14 @@ export type Database = {
           full_name?: string
           id?: string
           is_platform_admin?: boolean
+          is_suspended?: boolean
           last_study_date?: string | null
           longest_streak?: number
+          selected_pet_id?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
+          xp_total?: number
         }
         Relationships: []
       }
@@ -1088,6 +1220,48 @@ export type Database = {
           {
             foreignKeyName: "student_mistakes_student_id_fkey"
             columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_xp_events: {
+        Row: {
+          created_at: string
+          dedupe_key: string | null
+          id: string
+          metadata_json: NonNullable<Json>
+          score: number
+          source: string
+          user_id: string
+          xp_delta: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dedupe_key?: string | null
+          id?: string
+          metadata_json?: NonNullable<Json>
+          score?: number
+          source: string
+          user_id: string
+          xp_delta: number
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string | null
+          id?: string
+          metadata_json?: NonNullable<Json>
+          score?: number
+          source?: string
+          user_id?: string
+          xp_delta?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_xp_events_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1515,11 +1689,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_classroom_active: {
+        Args: { p_classroom_id: string; p_is_active: boolean }
+        Returns: boolean
+      }
+      admin_set_user_role: {
+        Args: { p_is_admin: boolean; p_target_user_id: string }
+        Returns: boolean
+      }
+      admin_set_user_suspended: {
+        Args: {
+          p_is_suspended: boolean
+          p_reason?: string | null
+          p_target_user_id: string
+        }
+        Returns: boolean
+      }
       approve_teacher_request: {
         Args: { p_admin_note?: string | null; p_request_id: string }
         Returns: {
           workspace_id: string
           workspace_slug: string
+        }[]
+      }
+      award_student_xp: {
+        Args: {
+          p_dedupe_key?: string | null
+          p_metadata?: Json
+          p_score?: number
+          p_source: string
+          p_xp_delta: number
+        }
+        Returns: {
+          awarded_xp: number
+          capped: boolean
+          daily_game_xp_used: number
+          duplicate: boolean
+          new_xp_total: number
         }[]
       }
       are_assignment_answers_unlocked: {
@@ -1562,6 +1768,14 @@ export type Database = {
           p_type: Database["public"]["Enums"]["question_type"]
         }
         Returns: boolean
+      }
+      get_classroom_mentionable_members: {
+        Args: { p_classroom_id: string }
+        Returns: {
+          display_name: string
+          role: string
+          user_id: string
+        }[]
       }
       get_quiz_review_answers: {
         Args: { p_classroom_id: string; p_submission_id: string }

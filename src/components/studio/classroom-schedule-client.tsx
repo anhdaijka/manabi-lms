@@ -97,8 +97,8 @@ export function ClassroomScheduleClient({
 
   if (modules.length === 0) {
     return (
-      <Card className="border-dashed border-slate-300 bg-white">
-        <CardContent className="py-12 text-center text-sm text-slate-500">
+      <Card className="border-dashed border-border bg-card">
+        <CardContent className="py-12 text-center text-sm text-muted-foreground">
           Giáo trình gốc chưa có Module nào để điều tiết mở khóa.
         </CardContent>
       </Card>
@@ -114,24 +114,24 @@ export function ClassroomScheduleClient({
           new Date(mod.unlock_at as string).getTime() <= renderedAtMs;
         const effectivelyUnlocked = mod.is_unlocked || unlockedBySchedule;
         return (
-        <Card key={mod.id} className="bg-white border-slate-200 shadow-xs overflow-hidden">
-          <CardHeader className="bg-slate-50 border-b border-slate-200 py-3.5 px-4">
+        <Card key={mod.id} className="bg-card border-border shadow-xs overflow-hidden">
+          <CardHeader className="bg-muted/50 border-b border-border py-3.5 px-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 {effectivelyUnlocked ? (
                   <Unlock className="h-4.5 w-4.5 text-emerald-600 shrink-0" />
                 ) : (
-                  <Lock className="h-4.5 w-4.5 text-slate-400 shrink-0" />
+                  <Lock className="h-4.5 w-4.5 text-muted-foreground/80 shrink-0" />
                 )}
-                <CardTitle className="text-base font-semibold text-slate-900">
+                <CardTitle className="text-base font-semibold text-foreground">
                   {mod.title}
                 </CardTitle>
                 <Badge
                   variant="outline"
                   className={
                     effectivelyUnlocked
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-white text-slate-500"
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      : "bg-card text-muted-foreground"
                   }
                 >
                   {mod.is_unlocked
@@ -154,11 +154,11 @@ export function ClassroomScheduleClient({
                       void saveModuleRule(updated);
                     }}
                   />
-                  <span className="text-xs text-slate-600">Mở ngay</span>
+                  <span className="text-xs text-muted-foreground">Mở ngay</span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <Label className="text-xs text-slate-500 whitespace-nowrap">
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">
                     Tự mở lúc:
                   </Label>
                   <Input
@@ -174,7 +174,7 @@ export function ClassroomScheduleClient({
                         )
                       );
                     }}
-                    className="h-9 bg-white text-xs w-44"
+                    className="h-9 bg-card text-xs w-44"
                   />
                   <Button
                     type="button"
@@ -182,7 +182,7 @@ export function ClassroomScheduleClient({
                     variant="outline"
                     disabled={busyKey === `mod-${mod.id}`}
                     onClick={() => void saveModuleRule(mod)}
-                    className="h-9 bg-white"
+                    className="h-9 bg-card"
                   >
                     {busyKey === `mod-${mod.id}` ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -197,20 +197,20 @@ export function ClassroomScheduleClient({
 
           <CardContent className="p-4 space-y-2.5">
             {mod.assignments.length === 0 ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Module này chưa có bài tập nào.
               </p>
             ) : (
               mod.assignments.map((asg) => (
                 <div
                   key={asg.id}
-                  className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3"
+                  className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">
+                    <p className="text-sm font-medium text-foreground truncate">
                       {asg.title}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-muted-foreground">
                       {asg.type === "quiz"
                         ? "Quiz tự động"
                         : asg.type === "manual_task"
@@ -221,7 +221,7 @@ export function ClassroomScheduleClient({
 
                   <div className="flex flex-wrap items-center gap-3">
                     {asg.type === "quiz" && (
-                      <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+                      <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                         <Switch
                           size="sm"
                           checked={asg.show_answers_after_due}
@@ -250,7 +250,7 @@ export function ClassroomScheduleClient({
                     )}
 
                     <div className="flex items-center gap-1.5">
-                      <Label className="text-xs text-slate-500 whitespace-nowrap">
+                      <Label className="text-xs text-muted-foreground whitespace-nowrap">
                         Hạn nộp:
                       </Label>
                       <Input
@@ -275,7 +275,7 @@ export function ClassroomScheduleClient({
                             )
                           );
                         }}
-                        className="h-9 bg-white text-xs w-44"
+                        className="h-9 bg-card text-xs w-44"
                       />
                       <Button
                         type="button"

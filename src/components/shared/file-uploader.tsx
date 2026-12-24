@@ -112,9 +112,9 @@ export function FileUploader({
           </>
         ) : (
           <>
-            <Icon className="h-4 w-4 text-slate-500" />
+            <Icon className="h-4 w-4 text-muted-foreground" />
             <span>{label ?? `Chọn tệp ${kind.toUpperCase()}`}</span>
-            <Upload className="h-3.5 w-3.5 text-slate-400" />
+            <Upload className="h-3.5 w-3.5 text-muted-foreground/80" />
           </>
         )}
       </Button>

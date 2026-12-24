@@ -230,10 +230,10 @@ export function GradingQueueClient({
       {/* Header & Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Hàng đợi chấm bài
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Còn <strong>{filtered.length}</strong> bài chờ chấm (sắp xếp FIFO —
             nộp sớm nhất trước).
           </p>
@@ -249,7 +249,7 @@ export function GradingQueueClient({
               setSelectedId(null);
               resetForm();
             }}
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
+            className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm"
           >
             <option value="all">Tất cả lớp</option>
             {classrooms.map(([id, label]) => (
@@ -267,7 +267,7 @@ export function GradingQueueClient({
               setSelectedId(null);
               resetForm();
             }}
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
+            className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm"
           >
             <option value="all">Tất cả bài tập</option>
             {assignments.map(([id, label]) => (
@@ -293,7 +293,7 @@ export function GradingQueueClient({
               "min-h-10 rounded-lg px-3.5 text-sm font-medium transition-colors",
               queueTab === "pending"
                 ? "bg-indigo-600 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                : "border border-border bg-card text-muted-foreground hover:bg-muted/70"
             )}
           >
             Chờ chấm ({pendingCount})
@@ -309,7 +309,7 @@ export function GradingQueueClient({
               "min-h-10 rounded-lg px-3.5 text-sm font-medium transition-colors",
               queueTab === "reviewed"
                 ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                : "border border-border bg-card text-muted-foreground hover:bg-muted/70"
             )}
           >
             Đã chấm / Làm lại ({reviewedCount})
@@ -326,7 +326,7 @@ export function GradingQueueClient({
               setSelectedId(chosen?.id ?? null);
               loadItemIntoForm(chosen);
             }}
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm max-w-xs"
+            className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm max-w-xs"
           >
             {filtered.map((item, idx) => (
               <option key={item.id} value={item.id}>
@@ -338,13 +338,13 @@ export function GradingQueueClient({
       </div>
 
       {!current ? (
-        <Card className="border-dashed border-slate-300 bg-white">
+        <Card className="border-dashed border-border bg-card">
           <CardContent className="py-16 text-center space-y-2">
             <CheckCircle2 className="h-10 w-10 mx-auto text-emerald-500" />
-            <p className="text-lg font-semibold text-slate-900">
+            <p className="text-lg font-semibold text-foreground">
               Tuyệt vời! Bạn đã chấm hết bài trong hàng đợi 🎉
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Các bài Nói/Viết mới học sinh nộp sẽ tự động xuất hiện tại đây.
             </p>
           </CardContent>
@@ -353,26 +353,26 @@ export function GradingQueueClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT 60% — Student Submission */}
           <div className="lg:col-span-7 space-y-4">
-            <Card className="bg-white border-slate-200 shadow-xs">
-              <CardHeader className="pb-3 border-b border-slate-100">
+            <Card className="bg-card border-border shadow-xs">
+              <CardHeader className="pb-3 border-b border-border/70">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <CardTitle className="text-lg text-slate-900">
+                    <CardTitle className="text-lg text-foreground">
                       {current.student_name}
                     </CardTitle>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {current.classroom_name} • {current.assignment_title} •
                       Lần nộp #{current.attempt_number}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {current.is_late && (
-                      <Badge className="bg-rose-100 text-rose-700 hover:bg-rose-100">
+                      <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20">
                         Trễ hạn
                       </Badge>
                     )}
                     {current.submitted_at && (
-                      <Badge variant="outline" className="text-slate-600">
+                      <Badge variant="outline" className="text-muted-foreground">
                         {new Date(current.submitted_at).toLocaleString("vi-VN")}
                       </Badge>
                     )}
@@ -382,11 +382,11 @@ export function GradingQueueClient({
 
               <CardContent className="p-4 sm:p-5 space-y-4">
                 {(current.instructions || current.rubric_text) && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+                  <div className="rounded-lg border border-border bg-muted/50 overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowInstructions((v) => !v)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-700"
+                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-foreground/90"
                     >
                       <span>Xem đề bài &amp; Tiêu chí chấm điểm</span>
                       {showInstructions ? (
@@ -396,14 +396,14 @@ export function GradingQueueClient({
                       )}
                     </button>
                     {showInstructions && (
-                      <div className="px-3 pb-3 text-xs text-slate-600 space-y-2 border-t border-slate-200 pt-2">
+                      <div className="px-3 pb-3 text-xs text-muted-foreground space-y-2 border-t border-border pt-2">
                         {current.instructions && (
                           <p className="whitespace-pre-wrap">
                             {current.instructions}
                           </p>
                         )}
                         {current.rubric_text && (
-                          <p className="whitespace-pre-wrap text-amber-800 bg-amber-50 rounded p-2">
+                          <p className="whitespace-pre-wrap text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded p-2">
                             <strong>Rubric:</strong> {current.rubric_text}
                           </p>
                         )}
@@ -424,9 +424,9 @@ export function GradingQueueClient({
                 )}
 
                 {current.signed_audio_url && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div className="rounded-lg border border-border bg-muted/50 p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700">
+                      <span className="text-xs font-semibold text-foreground/90">
                         Bản ghi âm của học sinh
                       </span>
                       <div className="flex gap-1">
@@ -439,7 +439,7 @@ export function GradingQueueClient({
                               "px-2 py-0.5 rounded text-[11px] font-medium",
                               audioRate === r
                                 ? "bg-indigo-600 text-white"
-                                : "bg-white border border-slate-200 text-slate-600"
+                                : "bg-card border border-border text-muted-foreground"
                             )}
                           >
                             {r}x
@@ -460,7 +460,7 @@ export function GradingQueueClient({
 
                 {current.signed_image_urls.length > 0 && (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold text-slate-600">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       Ảnh bài làm ({current.signed_image_urls.length} ảnh — bấm
                       để phóng to hoặc xoay 90°):
                     </p>
@@ -472,11 +472,11 @@ export function GradingQueueClient({
                           <div
                             key={url}
                             className={cn(
-                              "rounded-lg border border-slate-200 bg-slate-900/5 overflow-hidden",
+                              "rounded-lg border border-border bg-slate-900/5 overflow-hidden",
                               zoomed && "sm:col-span-2"
                             )}
                           >
-                            <div className="flex items-center justify-end gap-1 bg-white border-b border-slate-200 px-2 py-1">
+                            <div className="flex items-center justify-end gap-1 bg-card border-b border-border px-2 py-1">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -485,7 +485,7 @@ export function GradingQueueClient({
                                     [idx]: ((prev[idx] ?? 0) + 90) % 360,
                                   }))
                                 }
-                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100"
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted"
                               >
                                 <RotateCw className="h-3.5 w-3.5" />
                                 Xoay 90°
@@ -495,7 +495,7 @@ export function GradingQueueClient({
                                 onClick={() =>
                                   setImgZoom(zoomed ? null : idx)
                                 }
-                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100"
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted"
                               >
                                 {zoomed ? (
                                   <>
@@ -530,7 +530,7 @@ export function GradingQueueClient({
                 )}
 
                 {current.manual_payload.text && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                  <div className="rounded-lg border border-border bg-muted/50 p-4 text-sm text-foreground whitespace-pre-wrap leading-relaxed">
                     {current.manual_payload.text}
                   </div>
                 )}
@@ -540,9 +540,9 @@ export function GradingQueueClient({
 
           {/* RIGHT 40% — Grading Panel */}
           <div className="lg:col-span-5">
-            <Card className="bg-white border-indigo-200 shadow-xs sticky top-20">
-              <CardHeader className="pb-3 border-b border-slate-100">
-                <CardTitle className="text-base text-slate-900">
+            <Card className="bg-card border-indigo-500/30 shadow-xs sticky top-20">
+              <CardHeader className="pb-3 border-b border-border/70">
+                <CardTitle className="text-base text-foreground">
                   Bảng chấm điểm
                 </CardTitle>
               </CardHeader>
@@ -573,8 +573,8 @@ export function GradingQueueClient({
                         className={cn(
                           "min-h-11 rounded-lg border text-xs font-semibold",
                           status === "graded"
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                            ? "border-emerald-600 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                            : "border-border text-muted-foreground hover:bg-muted/70"
                         )}
                       >
                         Đạt
@@ -585,8 +585,8 @@ export function GradingQueueClient({
                         className={cn(
                           "min-h-11 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1",
                           status === "redo_requested"
-                            ? "border-amber-500 bg-amber-50 text-amber-800"
-                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                            ? "border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                            : "border-border text-muted-foreground hover:bg-muted/70"
                         )}
                       >
                         <RotateCcw className="h-3 w-3" />
@@ -608,7 +608,7 @@ export function GradingQueueClient({
                             prev ? `${prev} ${text}` : text
                           )
                         }
-                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700"
+                        className="rounded-md border border-border bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground hover:bg-indigo-500/15 hover:border-indigo-200 hover:text-indigo-700"
                       >
                         + {text}
                       </button>

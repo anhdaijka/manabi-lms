@@ -77,7 +77,7 @@ export function AudioPlayer({
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3",
+        "rounded-xl border border-border bg-card p-4 shadow-xs space-y-3",
         className
       )}
     >
@@ -93,7 +93,7 @@ export function AudioPlayer({
       />
 
       {title && (
-        <p className="text-sm font-semibold text-slate-800">{title}</p>
+        <p className="text-sm font-semibold text-foreground">{title}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -115,7 +115,7 @@ export function AudioPlayer({
             type="button"
             onClick={() => skip(-5)}
             aria-label="Lùi 5 giây"
-            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-border px-2 text-xs font-medium text-muted-foreground hover:bg-muted/70"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             5s
@@ -124,7 +124,7 @@ export function AudioPlayer({
             type="button"
             onClick={() => skip(5)}
             aria-label="Tua 5 giây"
-            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-border px-2 text-xs font-medium text-muted-foreground hover:bg-muted/70"
           >
             5s
             <RotateCw className="h-3.5 w-3.5" />
@@ -132,7 +132,7 @@ export function AudioPlayer({
         </div>
 
         <div className="flex-1 min-w-[140px] flex items-center gap-2">
-          <span className="text-xs font-mono text-slate-500 w-10 text-right">
+          <span className="text-xs font-mono text-muted-foreground w-10 text-right">
             {formatTime(currentTime)}
           </span>
           <input
@@ -145,12 +145,12 @@ export function AudioPlayer({
             aria-label="Thanh tiến độ audio"
             className="flex-1 accent-emerald-600 h-2 cursor-pointer"
           />
-          <span className="text-xs font-mono text-slate-500 w-10">
+          <span className="text-xs font-mono text-muted-foreground w-10">
             {formatTime(duration)}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+        <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/50 p-0.5">
           {SPEEDS.map((s) => (
             <button
               key={s}
@@ -159,8 +159,8 @@ export function AudioPlayer({
               className={cn(
                 "rounded-md px-2 py-1 text-xs font-medium transition-colors min-h-8",
                 speed === s
-                  ? "bg-white text-emerald-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-card text-emerald-700 dark:text-emerald-300 shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               {s}x
@@ -170,11 +170,11 @@ export function AudioPlayer({
       </div>
 
       {transcript && transcript.trim().length > 0 && (
-        <div className="border-t border-slate-100 pt-2">
+        <div className="border-t border-border/70 pt-2">
           <button
             type="button"
             onClick={() => setShowTranscript((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:text-emerald-800 min-h-9"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 min-h-9"
           >
             {showTranscript ? (
               <ChevronUp className="h-4 w-4" />
@@ -184,7 +184,7 @@ export function AudioPlayer({
             {showTranscript ? "Ẩn lời thoại (Transcript)" : "Xem lời thoại (Transcript)"}
           </button>
           {showTranscript && (
-            <div className="mt-2 rounded-lg bg-slate-50 p-3.5 border border-slate-100">
+            <div className="mt-2 rounded-lg bg-muted/50 p-3.5 border border-border/70">
               <RichFuriganaMarkdown markdown={transcript} />
             </div>
           )}

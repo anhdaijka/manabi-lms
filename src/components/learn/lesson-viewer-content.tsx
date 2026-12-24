@@ -16,10 +16,12 @@ import {
   Download,
   Eye,
   FileText,
+  Gamepad2,
   Layers,
   ListOrdered,
   Loader2,
   Maximize2,
+  MessageSquare,
   Minimize2,
   Palette,
   PenTool,
@@ -59,6 +61,7 @@ import {
 } from "@/components/shared/rich-furigana-markdown";
 import { EmbedPlayer } from "@/components/shared/embed-player";
 import { AudioPlayer } from "@/components/shared/audio-player";
+import { LessonDiscussionPanel } from "@/components/shared/lesson-discussion-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -127,7 +130,7 @@ interface OutlineNode {
   indent: boolean;
 }
 
-type LessonTab = "content" | "flashcards" | "assignments";
+type LessonTab = "content" | "flashcards" | "assignments" | "discussion";
 
 const LAYOUT_OPTIONS: {
   id: ReadingLayoutMode;
@@ -166,7 +169,7 @@ const PAPER_OPTIONS: {
   label: string;
   swatch: string;
 }[] = [
-  { id: "light", label: "Sáng", swatch: "bg-white border-slate-300" },
+  { id: "light", label: "Theo giao diện", swatch: "bg-card border-border" },
   { id: "sepia", label: "Giấy ấm", swatch: "bg-[#FAF6EE] border-[#D9C7A7]" },
   { id: "dark", label: "Tối dịu", swatch: "bg-[#111827] border-slate-600" },
 ];
@@ -199,13 +202,13 @@ const STAGE_THEME: Record<
 > = {
   light: {
     stage: "bg-transparent",
-    card: "bg-white border-slate-200 text-slate-900",
-    cardMuted: "bg-slate-50/80 border-slate-200 text-slate-700",
-    border: "border-slate-200",
-    heading: "text-slate-900",
-    subtext: "text-slate-500",
-    tocActive: "bg-emerald-50 text-emerald-800 font-medium",
-    tocIdle: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+    card: "clay-card text-foreground",
+    cardMuted: "bg-muted/60 border-border text-foreground/90",
+    border: "border-border",
+    heading: "text-foreground",
+    subtext: "text-muted-foreground",
+    tocActive: "bg-accent text-primary font-semibold",
+    tocIdle: "text-muted-foreground hover:bg-muted hover:text-foreground",
   },
   sepia: {
     stage: "bg-[#FAF6EE] rounded-2xl p-4 sm:p-6 border border-[#E6DAC4]",
@@ -377,10 +380,12 @@ export function LessonViewerContent({
   nextLesson,
 }: LessonViewerContentProps) {
   const { prefs, updatePref, resetPrefs } = useReadingPreferences();
+  const { awardXp } = useStudyAtmosphere();
 
   const [activeTab, setActiveTab] = useState<LessonTab>("content");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [discussionOpen, setDiscussionOpen] = useState(false);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [collapsedSections, setCollapsedSections] = useState<
     Record<string, boolean>
@@ -557,8 +562,14 @@ export function LessonViewerContent({
         return;
       }
       setIsCompleted(next);
+      if (next) {
+        void awardXp("lesson_complete", 50, {
+          dedupeKey: `lesson:${lesson.id}`,
+          reason: `Hoàn thành bài học "${lesson.title}"!`,
+        });
+      }
       toast.success(
-        next ? "Đã đánh dấu hoàn thành bài học!" : "Đã bỏ đánh dấu hoàn thành."
+        next ? "Đã đánh dấu hoàn thành bài học (+50 XP)!" : "Đã bỏ đánh dấu hoàn thành."
       );
     } finally {
       setIsTogglingComplete(false);
@@ -928,12 +939,12 @@ export function LessonViewerContent({
                     className={cn(
                       "shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap tabular-nums",
                       active
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-primary text-primary-foreground shadow-(--clay-shadow-sm)"
                         : prefs.paperTheme === "dark"
                           ? "bg-slate-800 text-slate-300 hover:bg-slate-700"
                           : prefs.paperTheme === "sepia"
                             ? "bg-[#EFE5D4] text-[#463626] hover:bg-[#E7DAC3]"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                     )}
                   >
                     {idx + 1}.{" "}
@@ -1091,16 +1102,28 @@ export function LessonViewerContent({
               <FuriganaToggle className="min-h-9" />
 
               {mode === "student" && classroomId && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setNotesOpen(true)}
-                  className="min-h-9 bg-background text-foreground hover:bg-muted whitespace-nowrap"
-                >
-                  <StickyNote className="h-4 w-4 sm:mr-1.5 text-amber-500" />
-                  <span className="hidden sm:inline">Ghi chú</span>
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDiscussionOpen(true)}
+                    className="min-h-9 bg-background text-foreground hover:bg-muted whitespace-nowrap"
+                  >
+                    <MessageSquare className="h-4 w-4 sm:mr-1.5 text-primary" />
+                    <span className="hidden sm:inline">Hỏi đáp lớp</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setNotesOpen(true)}
+                    className="min-h-9 bg-background text-foreground hover:bg-muted whitespace-nowrap"
+                  >
+                    <StickyNote className="h-4 w-4 sm:mr-1.5 text-amber-500" />
+                    <span className="hidden sm:inline">Ghi chú</span>
+                  </Button>
+                </>
               )}
 
               {prefs.layout === "zen" ? (
@@ -1156,14 +1179,14 @@ export function LessonViewerContent({
         {settingsOpen && (
           <section
             aria-label="Tùy chỉnh giao diện đọc bài học"
-            className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"
+            className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-foreground">
                   Tùy chỉnh giao diện đọc thoải mái
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Tự động lưu cho các bài học tiếp theo trên thiết bị này.
                 </p>
               </div>
@@ -1173,7 +1196,7 @@ export function LessonViewerContent({
                   variant="ghost"
                   size="sm"
                   onClick={resetPrefs}
-                  className="h-8 px-2.5 text-xs text-slate-500 hover:text-slate-900"
+                  className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <RotateCcw className="mr-1 h-3.5 w-3.5" />
                   Mặc định
@@ -1184,7 +1207,7 @@ export function LessonViewerContent({
                   size="icon"
                   onClick={() => setSettingsOpen(false)}
                   aria-label="Đóng bảng tùy chỉnh"
-                  className="h-8 w-8 text-slate-400 hover:text-slate-700"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -1193,7 +1216,7 @@ export function LessonViewerContent({
 
             {/* Layout Selector */}
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-slate-600">Kiểu bố cục</p>
+              <p className="text-xs font-medium text-muted-foreground">Kiểu bố cục</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {LAYOUT_OPTIONS.map((option) => {
                   const Icon = option.icon;
@@ -1206,20 +1229,20 @@ export function LessonViewerContent({
                       className={cn(
                         "flex flex-col items-start rounded-lg border p-2.5 text-left transition-colors",
                         active
-                          ? "border-emerald-600 bg-emerald-50/60 text-emerald-950"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                          ? "border-primary bg-accent text-accent-foreground"
+                          : "border-border bg-background text-foreground hover:bg-muted"
                       )}
                     >
                       <div className="flex items-center gap-1.5 text-xs font-semibold">
                         <Icon
                           className={cn(
                             "h-3.5 w-3.5",
-                            active ? "text-emerald-600" : "text-slate-400"
+                            active ? "text-primary" : "text-muted-foreground"
                           )}
                         />
                         <span>{option.label}</span>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-500 leading-snug">
+                      <p className="mt-1 text-[11px] text-muted-foreground leading-snug">
                         {option.description}
                       </p>
                     </button>
@@ -1231,7 +1254,7 @@ export function LessonViewerContent({
             {/* Paper Theme + Font Size + Line Spacing */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-slate-600">Nền giấy đọc</p>
+                <p className="text-xs font-medium text-muted-foreground">Nền giấy đọc</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {PAPER_OPTIONS.map((opt) => {
                     const active = prefs.paperTheme === opt.id;
@@ -1243,8 +1266,8 @@ export function LessonViewerContent({
                         className={cn(
                           "flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
                           active
-                            ? "border-emerald-600 bg-emerald-50/50 text-emerald-900"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                            ? "border-primary bg-accent text-accent-foreground"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground"
                         )}
                       >
                         <span
@@ -1261,8 +1284,8 @@ export function LessonViewerContent({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-slate-600">Cỡ chữ</p>
-                <div className="grid grid-cols-4 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <p className="text-xs font-medium text-muted-foreground">Cỡ chữ</p>
+                <div className="grid grid-cols-4 rounded-lg border border-border bg-muted p-0.5">
                   {FONT_SIZE_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
@@ -1271,8 +1294,8 @@ export function LessonViewerContent({
                       className={cn(
                         "rounded-md py-1.5 text-xs font-medium transition-colors",
                         prefs.fontSize === opt.id
-                          ? "bg-white text-slate-900 shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.label}
@@ -1282,8 +1305,8 @@ export function LessonViewerContent({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-slate-600">Giãn dòng</p>
-                <div className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <p className="text-xs font-medium text-muted-foreground">Giãn dòng</p>
+                <div className="grid grid-cols-3 rounded-lg border border-border bg-muted p-0.5">
                   {LINE_HEIGHT_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
@@ -1292,8 +1315,8 @@ export function LessonViewerContent({
                       className={cn(
                         "rounded-md py-1.5 text-xs font-medium transition-colors",
                         prefs.lineHeight === opt.id
-                          ? "bg-white text-slate-900 shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.label}
@@ -1305,12 +1328,12 @@ export function LessonViewerContent({
           </section>
         )}
 
-        {/* Segmented Primary Switcher (Bài giảng · Flashcard · Bài tập) */}
+        {/* Segmented Primary Switcher (Bài giảng · Flashcard · Bài tập · Thảo luận) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Khu vực bài học"
-            className="inline-flex w-full sm:w-auto rounded-xl border border-border bg-muted/85 backdrop-blur-xs p-1"
+            className="inline-flex w-full sm:w-auto overflow-x-auto rounded-xl border border-border bg-muted/85 backdrop-blur-xs p-1"
           >
             {(
               [
@@ -1332,6 +1355,16 @@ export function LessonViewerContent({
                   count: assignments.length,
                   icon: ClipboardList,
                 },
+                ...(mode === "student" && classroomId
+                  ? [
+                      {
+                        id: "discussion" as const,
+                        label: "Thảo luận",
+                        count: null,
+                        icon: MessageSquare,
+                      },
+                    ]
+                  : []),
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -1484,13 +1517,25 @@ export function LessonViewerContent({
                 </span>
               )}
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {mode === "student" && classroomId && (
+                  <Link
+                    href={`/learn/arcade?classroomId=${classroomId}&lessonId=${lesson.id}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      "min-h-11 bg-card text-foreground border-primary/40 hover:bg-accent"
+                    )}
+                  >
+                    <Gamepad2 className="mr-1.5 h-4 w-4 text-primary" />
+                    Luyện qua Game 2D
+                  </Link>
+                )}
                 {prevLesson && (
                   <Link
                     href={prevLesson.href}
                     className={cn(
                       buttonVariants({ variant: "outline" }),
-                      "min-h-11 flex-1 sm:flex-none bg-white text-slate-700"
+                      "min-h-11 flex-1 sm:flex-none bg-card text-foreground"
                     )}
                   >
                     <ArrowLeft className="mr-1.5 h-4 w-4" />
@@ -1502,7 +1547,7 @@ export function LessonViewerContent({
                     href={nextLesson.href}
                     className={cn(
                       buttonVariants({ variant: "outline" }),
-                      "min-h-11 flex-1 sm:flex-none border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50"
+                      "min-h-11 flex-1 sm:flex-none border-primary/40 bg-card text-primary hover:bg-accent"
                     )}
                   >
                     Bài kế tiếp
@@ -1516,23 +1561,37 @@ export function LessonViewerContent({
 
         {/* TAB 2: FLASHCARDS */}
         {activeTab === "flashcards" && (
-          <div className="rounded-xl border border-border bg-card/95 py-12 px-6 text-center space-y-3">
+          <div className="rounded-xl border border-border bg-card/95 py-12 px-6 text-center space-y-4">
             <Layers className="h-8 w-8 mx-auto text-primary" />
             <p className="font-semibold text-foreground tabular-nums">
               {flashcardCount > 0
                 ? `Bài học có ${flashcardCount} thẻ Flashcard`
                 : "Bài học chưa có bộ Flashcard"}
             </p>
-            {mode === "student" && classroomId && flashcardCount > 0 ? (
-              <Link
-                href={`/learn/classrooms/${classroomId}/lessons/${lesson.id}/flashcards`}
-                className={cn(
-                  buttonVariants(),
-                  "min-h-11 bg-primary text-primary-foreground hover:opacity-95"
+            {mode === "student" && classroomId ? (
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {flashcardCount > 0 && (
+                  <Link
+                    href={`/learn/classrooms/${classroomId}/lessons/${lesson.id}/flashcards`}
+                    className={cn(
+                      buttonVariants(),
+                      "min-h-11 bg-primary text-primary-foreground hover:opacity-95"
+                    )}
+                  >
+                    Bắt đầu học Flashcard →
+                  </Link>
                 )}
-              >
-                Bắt đầu học Flashcard →
-              </Link>
+                <Link
+                  href={`/learn/arcade?classroomId=${classroomId}&lessonId=${lesson.id}`}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "min-h-11 gap-1.5"
+                  )}
+                >
+                  <Gamepad2 className="h-4 w-4 text-primary" />
+                  Ôn bài này trong Game 2D
+                </Link>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {flashcardCount > 0
@@ -1589,6 +1648,37 @@ export function LessonViewerContent({
               ))
             )}
           </div>
+        )}
+
+        {/* TAB 4: CLASSROOM LESSON DISCUSSION */}
+        {activeTab === "discussion" && mode === "student" && classroomId && (
+          <LessonDiscussionPanel
+            classroomId={classroomId}
+            lessonId={lesson.id}
+            lessonTitle={lesson.title}
+          />
+        )}
+
+        {/* Slide-over Quick Classroom Discussion Drawer (Chat while reading!) */}
+        {mode === "student" && classroomId && (
+          <Sheet open={discussionOpen} onOpenChange={setDiscussionOpen}>
+            <SheetContent
+              side="right"
+              className="w-full sm:max-w-md bg-card text-card-foreground border-border flex flex-col p-0"
+            >
+              <SheetHeader className="sr-only">
+                <SheetTitle>Thảo luận lớp học: {lesson.title}</SheetTitle>
+              </SheetHeader>
+              <div className="flex-1 min-h-0">
+                <LessonDiscussionPanel
+                  classroomId={classroomId}
+                  lessonId={lesson.id}
+                  lessonTitle={lesson.title}
+                  compact
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
         )}
 
         {/* Slide-over Personal Notes Sheet (Student mode — read & take notes side by side) */}

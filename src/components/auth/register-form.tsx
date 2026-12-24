@@ -133,21 +133,21 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
   if (needsEmailConfirm) {
     return (
-      <Card className="w-full max-w-md border-slate-200 shadow-sm text-center">
+      <Card className="w-full max-w-md text-center">
         <CardHeader className="space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shadow-(--clay-shadow-sm)">
             <CheckCircle2 className="h-6 w-6" />
           </div>
-          <CardTitle className="text-xl font-bold text-slate-900">
+          <CardTitle className="text-xl font-extrabold text-foreground">
             Kiểm tra hộp thư của bạn
           </CardTitle>
-          <CardDescription className="text-slate-600">
+          <CardDescription className="text-muted-foreground">
             Chúng tôi đã gửi liên kết xác nhận tới{" "}
-            <span className="font-medium text-slate-900">{submittedEmail}</span>.
+            <span className="font-semibold text-foreground">{submittedEmail}</span>.
             Vui lòng mở email để hoàn tất đăng ký.
           </CardDescription>
         </CardHeader>
-        <CardFooter className="justify-center pt-2">
+        <CardFooter className="justify-center pt-4">
           <Link
             href={loginHref}
             className={buttonVariants({ variant: "outline", className: "min-h-11" })}
@@ -160,12 +160,12 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
   }
 
   return (
-    <Card className="w-full max-w-md border-slate-200 shadow-sm">
+    <Card className="w-full max-w-md">
       <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
+        <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground">
           Tạo tài khoản
         </CardTitle>
-        <CardDescription className="text-slate-500">
+        <CardDescription className="text-muted-foreground">
           Tài khoản học sinh mặc định — có thể đăng ký làm Giáo viên bất kỳ lúc nào
         </CardDescription>
       </CardHeader>
@@ -174,7 +174,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
         <Button
           type="button"
           variant="outline"
-          className="w-full min-h-11 gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
+          className="w-full min-h-11 gap-2.5 font-semibold"
           onClick={handleGoogleSignup}
           disabled={isGoogleLoading || isSubmitting}
         >
@@ -205,10 +205,10 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-slate-200" />
+            <span className="w-full border-t border-border" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-slate-400">Hoặc bằng Email</span>
+            <span className="bg-card px-2 text-muted-foreground">Hoặc bằng Email</span>
           </div>
         </div>
 
@@ -216,72 +216,72 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
           <div className="space-y-1.5">
             <Label htmlFor="reg-fullname">Họ và tên</Label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="reg-fullname"
                 type="text"
                 autoComplete="name"
                 placeholder="Nguyễn Minh Anh"
-                className="min-h-11 pl-9"
+                className="min-h-11 pl-10"
                 {...register("fullName")}
               />
             </div>
             {errors.fullName && (
-              <p className="text-xs text-rose-600">{errors.fullName.message}</p>
+              <p className="text-xs text-rose-500">{errors.fullName.message}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="reg-email">Email</Label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="reg-email"
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
-                className="min-h-11 pl-9"
+                className="min-h-11 pl-10"
                 {...register("email")}
               />
             </div>
             {errors.email && (
-              <p className="text-xs text-rose-600">{errors.email.message}</p>
+              <p className="text-xs text-rose-500">{errors.email.message}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="reg-password">Mật khẩu</Label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="reg-password"
                 type="password"
                 autoComplete="new-password"
                 placeholder="Tối thiểu 6 ký tự"
-                className="min-h-11 pl-9"
+                className="min-h-11 pl-10"
                 {...register("password")}
               />
             </div>
             {errors.password && (
-              <p className="text-xs text-rose-600">{errors.password.message}</p>
+              <p className="text-xs text-rose-500">{errors.password.message}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="reg-confirm">Xác nhận mật khẩu</Label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="reg-confirm"
                 type="password"
                 autoComplete="new-password"
                 placeholder="Nhập lại mật khẩu"
-                className="min-h-11 pl-9"
+                className="min-h-11 pl-10"
                 {...register("confirmPassword")}
               />
             </div>
             {errors.confirmPassword && (
-              <p className="text-xs text-rose-600">
+              <p className="text-xs text-rose-500">
                 {errors.confirmPassword.message}
               </p>
             )}
@@ -289,7 +289,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
           <Button
             type="submit"
-            className="w-full min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+            className="w-full min-h-11"
             disabled={isSubmitting || isGoogleLoading}
           >
             {isSubmitting ? (
@@ -304,11 +304,11 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
         </form>
       </CardContent>
 
-      <CardFooter className="flex justify-center border-t border-slate-100 pt-4 text-sm text-slate-600">
+      <CardFooter className="flex justify-center pt-4 text-sm text-muted-foreground">
         Đã có tài khoản?{" "}
         <Link
           href={loginHref}
-          className="ml-1.5 font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
+          className="ml-1.5 font-semibold text-primary hover:underline"
         >
           Đăng nhập
         </Link>

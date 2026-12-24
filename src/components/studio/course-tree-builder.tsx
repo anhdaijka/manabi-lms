@@ -137,7 +137,7 @@ function SortableLessonRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 transition-shadow",
+        "flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 transition-shadow",
         isDragging && "shadow-md ring-2 ring-indigo-300 z-10"
       )}
     >
@@ -145,7 +145,7 @@ function SortableLessonRow({
         {canEdit && (
           <button
             type="button"
-            className="cursor-grab touch-none text-slate-400 hover:text-slate-600 p-1"
+            className="cursor-grab touch-none text-muted-foreground/80 hover:text-slate-600 p-1"
             aria-label="Kéo để đổi thứ tự bài học"
             {...attributes}
             {...listeners}
@@ -196,7 +196,7 @@ function SortableLessonRow({
         ) : (
           <Link
             href={`/studio/courses/${courseId}/lessons/${lesson.id}`}
-            className="truncate text-sm font-medium text-slate-900 hover:text-indigo-700 transition-colors flex-1"
+            className="truncate text-sm font-medium text-foreground hover:text-indigo-700 transition-colors flex-1"
           >
             {lesson.title}
           </Link>
@@ -207,31 +207,31 @@ function SortableLessonRow({
         {lesson.skill_tag && (
           <Badge
             variant="secondary"
-            className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px]"
+            className="bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-[11px]"
           >
             {lesson.skill_tag}
           </Badge>
         )}
-        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
           <Clock className="h-3 w-3" />
           {lesson.estimated_minutes}p
         </span>
         <span
           title="Số khối nội dung"
-          className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600"
+          className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
         >
           {lesson.block_count} block
         </span>
         <span
           title="Số thẻ Flashcard"
-          className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700"
+          className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300"
         >
           <Layers className="h-3 w-3" />
           {lesson.flashcard_count}
         </span>
         <span
           title="Số bài tập"
-          className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700"
+          className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-700 dark:text-amber-300"
         >
           <ClipboardList className="h-3 w-3" />
           {lesson.assignment_count}
@@ -256,7 +256,7 @@ function SortableLessonRow({
                 setEditing(true);
               }}
               aria-label="Đổi tên bài học"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-muted hover:text-foreground"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -264,7 +264,7 @@ function SortableLessonRow({
               type="button"
               onClick={() => onDelete(lesson)}
               aria-label="Xóa bài học"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -442,16 +442,16 @@ function SortableModuleCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden",
+        "rounded-xl border border-border bg-card shadow-xs overflow-hidden",
         isDragging && "shadow-lg ring-2 ring-indigo-400 z-20"
       )}
     >
       {/* Module Header */}
-      <div className="flex items-center gap-2 bg-slate-50 px-3 sm:px-4 py-3 border-b border-slate-200">
+      <div className="flex items-center gap-2 bg-muted/50 px-3 sm:px-4 py-3 border-b border-border">
         {canEdit && (
           <button
             type="button"
-            className="cursor-grab touch-none text-slate-400 hover:text-slate-600 p-1"
+            className="cursor-grab touch-none text-muted-foreground/80 hover:text-slate-600 p-1"
             aria-label="Kéo để đổi thứ tự Module"
             {...attributes}
             {...listeners}
@@ -463,7 +463,7 @@ function SortableModuleCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="text-slate-500 hover:text-slate-800 p-0.5"
+          className="text-muted-foreground hover:text-foreground p-0.5"
           aria-label={expanded ? "Thu gọn" : "Mở rộng"}
         >
           {expanded ? (
@@ -485,7 +485,7 @@ function SortableModuleCard({
                   setEditingMod(false);
                 }
               }}
-              className="h-9 bg-white text-sm font-semibold"
+              className="h-9 bg-card text-sm font-semibold"
               autoFocus
             />
             <Button
@@ -514,13 +514,13 @@ function SortableModuleCard({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex-1 text-left font-semibold text-sm sm:text-base text-slate-900 truncate"
+            className="flex-1 text-left font-semibold text-sm sm:text-base text-foreground truncate"
           >
             {mod.title}
           </button>
         )}
 
-        <Badge variant="outline" className="bg-white text-slate-600 shrink-0">
+        <Badge variant="outline" className="bg-card text-muted-foreground shrink-0">
           {mod.lessons.length} bài
         </Badge>
 
@@ -533,7 +533,7 @@ function SortableModuleCard({
                 setEditingMod(true);
               }}
               aria-label="Sửa tên Module"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-slate-200/70 hover:text-foreground"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -541,7 +541,7 @@ function SortableModuleCard({
               type="button"
               onClick={() => onDeleteModule(mod)}
               aria-label="Xóa Module"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -551,9 +551,9 @@ function SortableModuleCard({
 
       {/* Lessons List */}
       {expanded && (
-        <div className="p-3 sm:p-4 space-y-2.5 bg-slate-50/40">
+        <div className="p-3 sm:p-4 space-y-2.5 bg-muted/60">
           {mod.lessons.length === 0 && !addingLesson ? (
-            <p className="text-xs text-slate-500 py-2 text-center">
+            <p className="text-xs text-muted-foreground py-2 text-center">
               Module này chưa có bài học nào.
             </p>
           ) : (
@@ -587,20 +587,20 @@ function SortableModuleCard({
             (addingLesson ? (
               <form
                 onSubmit={handleAddLesson}
-                className="flex flex-col sm:flex-row gap-2 rounded-lg border border-indigo-200 bg-indigo-50/40 p-2.5"
+                className="flex flex-col sm:flex-row gap-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-2.5"
               >
                 <Input
                   value={newLessonTitle}
                   onChange={(e) => setNewLessonTitle(e.target.value)}
                   placeholder="Tên bài học mới (VD: Bài 1: Ngữ pháp thể Khả năng)"
-                  className="min-h-10 bg-white flex-1"
+                  className="min-h-10 bg-card flex-1"
                   autoFocus
                   required
                 />
                 <select
                   value={newLessonTag}
                   onChange={(e) => setNewLessonTag(e.target.value)}
-                  className="min-h-10 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700"
+                  className="min-h-10 rounded-lg border border-border bg-card px-2.5 text-sm text-foreground/90"
                 >
                   <option value="">Không gắn nhãn</option>
                   {skillTags.map((tag) => (
@@ -615,7 +615,7 @@ function SortableModuleCard({
                   max={600}
                   value={newLessonMinutes}
                   onChange={(e) => setNewLessonMinutes(e.target.value)}
-                  className="min-h-10 bg-white w-full sm:w-20"
+                  className="min-h-10 bg-card w-full sm:w-20"
                   title="Thời lượng (phút)"
                 />
                 <div className="flex items-center gap-1.5">
@@ -645,7 +645,7 @@ function SortableModuleCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => setAddingLesson(true)}
-                className="min-h-10 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+                className="min-h-10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/15 hover:text-indigo-800"
               >
                 <Plus className="mr-1.5 h-4 w-4" />
                 Thêm bài học
@@ -780,25 +780,25 @@ export function CourseTreeBuilder({
         <div className="space-y-1.5 min-w-0">
           <Link
             href="/studio/courses"
-            className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" />
             Quay lại Thư viện Giáo trình
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {course.title}
             </h1>
             {course.level_tag && (
               <Badge variant="outline">{course.level_tag}</Badge>
             )}
             {course.enable_furigana && (
-              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+              <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15">
                 Furigana
               </Badge>
             )}
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             {modules.length} Module • {totalLessons} bài học • Kéo thả biểu
             tượng ⋮⋮ để đổi thứ tự.
           </p>
@@ -809,7 +809,7 @@ export function CourseTreeBuilder({
             type="button"
             variant="outline"
             onClick={() => setPreviewOpen(true)}
-            className="min-h-11 bg-white"
+            className="min-h-11 bg-card"
           >
             <Eye className="mr-2 h-4 w-4" />
             Xem trước (Student)
@@ -831,13 +831,13 @@ export function CourseTreeBuilder({
       {showAddModForm && canEdit && (
         <form
           onSubmit={handleAddModule}
-          className="flex flex-col sm:flex-row gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4"
+          className="flex flex-col sm:flex-row gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4"
         >
           <Input
             value={newModTitle}
             onChange={(e) => setNewModTitle(e.target.value)}
             placeholder="Tên Module mới (VD: Tuần 1: Nền tảng & Chữ Hán)"
-            className="min-h-11 bg-white flex-1"
+            className="min-h-11 bg-card flex-1"
             autoFocus
             required
           />
@@ -854,7 +854,7 @@ export function CourseTreeBuilder({
               type="button"
               variant="outline"
               onClick={() => setShowAddModForm(false)}
-              className="min-h-11 bg-white"
+              className="min-h-11 bg-card"
             >
               Hủy
             </Button>
@@ -864,12 +864,12 @@ export function CourseTreeBuilder({
 
       {/* Sortable Module Tree */}
       {modules.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 text-center space-y-3">
+        <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center space-y-3">
           <Layers className="h-9 w-9 mx-auto text-indigo-500" />
-          <p className="font-semibold text-slate-900">
+          <p className="font-semibold text-foreground">
             Khóa học chưa có Module nào
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Hãy tạo Module đầu tiên (ví dụ: Tuần 1 hoặc Chương 1) để thêm bài
             học.
           </p>
@@ -958,7 +958,7 @@ export function CourseTreeBuilder({
 
       {/* Student Preview Modal (Dungmori-style Accordion) */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto bg-slate-50">
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto bg-muted/50">
           <DialogHeader>
             <DialogTitle>Xem trước lộ trình — Góc nhìn Học sinh</DialogTitle>
             <DialogDescription>
@@ -968,16 +968,16 @@ export function CourseTreeBuilder({
           </DialogHeader>
           <div className="space-y-3 mt-2">
             {modules.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-6">
+              <p className="text-sm text-muted-foreground text-center py-6">
                 Chưa có nội dung để xem trước.
               </p>
             ) : (
               modules.map((mod) => (
                 <div
                   key={mod.id}
-                  className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+                  className="rounded-xl border border-border bg-card overflow-hidden"
                 >
-                  <div className="flex items-center justify-between bg-emerald-50 px-4 py-3 border-b border-emerald-100">
+                  <div className="flex items-center justify-between bg-emerald-500/10 px-4 py-3 border-b border-emerald-100">
                     <span className="font-semibold text-sm text-emerald-950">
                       {mod.title}
                     </span>
@@ -985,7 +985,7 @@ export function CourseTreeBuilder({
                       {mod.lessons.length} bài
                     </Badge>
                   </div>
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-border/70">
                     {mod.lessons.map((lesson) => (
                       <div
                         key={lesson.id}
@@ -993,7 +993,7 @@ export function CourseTreeBuilder({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="h-2.5 w-2.5 rounded-full border-2 border-emerald-500 shrink-0" />
-                          <span className="truncate text-slate-800">
+                          <span className="truncate text-foreground">
                             {lesson.title}
                           </span>
                         </div>
@@ -1003,14 +1003,14 @@ export function CourseTreeBuilder({
                               {lesson.skill_tag}
                             </Badge>
                           )}
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-muted-foreground/80">
                             {lesson.estimated_minutes}p
                           </span>
                         </div>
                       </div>
                     ))}
                     {mod.lessons.length === 0 && (
-                      <p className="px-4 py-3 text-xs text-slate-400">
+                      <p className="px-4 py-3 text-xs text-muted-foreground/80">
                         Chưa có bài học
                       </p>
                     )}

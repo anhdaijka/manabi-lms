@@ -652,17 +652,17 @@ function QuizPlayerInner({
       <div
         key={q.id}
         id={`question-${q.id}`}
-        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs scroll-mt-32"
+        className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-xs scroll-mt-32"
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-md bg-emerald-50 text-xs font-bold text-emerald-700">
+            <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-md bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300">
               Câu {number}/{questions.length}
             </span>
-            <span className="text-xs text-slate-400">{q.points} điểm</span>
+            <span className="text-xs text-muted-foreground/80">{q.points} điểm</span>
             {completion === "partial" && (
-              <Badge className="bg-sky-100 text-sky-800 border border-sky-200 text-[11px]">
+              <Badge className="bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30 text-[11px]">
                 Đang làm dở
               </Badge>
             )}
@@ -678,7 +678,7 @@ function QuizPlayerInner({
               <button
                 type="button"
                 onClick={() => resetQuestion(q.id)}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 min-h-9 transition-colors"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-rose-300 hover:bg-rose-500/15 hover:text-rose-700 min-h-9 transition-colors"
                 title="Đặt lại câu này"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -691,8 +691,8 @@ function QuizPlayerInner({
               className={cn(
                 "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium min-h-9 transition-colors",
                 flagged
-                  ? "border-amber-300 bg-amber-50 text-amber-700"
-                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted/70"
               )}
             >
               <Flag className="h-3.5 w-3.5" />
@@ -702,7 +702,7 @@ function QuizPlayerInner({
         </div>
 
         {/* Prompt */}
-        <div className="text-base text-slate-900 leading-[2.45]">
+        <div className="text-base text-foreground leading-[2.45]">
           <FuriganaText text={q.prompt} />
         </div>
 
@@ -713,7 +713,7 @@ function QuizPlayerInner({
           <img
             src={q.resolved_image_url}
             alt={`Minh họa câu ${number}`}
-            className="w-full max-h-72 rounded-lg border border-slate-200 bg-slate-50 object-contain"
+            className="w-full max-h-72 rounded-lg border border-border bg-muted/50 object-contain"
           />
         )}
 
@@ -732,8 +732,8 @@ function QuizPlayerInner({
                     className={cn(
                       "flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all min-h-11",
                       selected
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-950 ring-1 ring-emerald-500"
+                        : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
                     )}
                   >
                     <span
@@ -741,7 +741,7 @@ function QuizPlayerInner({
                         "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase",
                         selected
                           ? "bg-emerald-600 text-white"
-                          : "bg-slate-100 text-slate-600"
+                          : "bg-muted text-muted-foreground"
                       )}
                     >
                       {letter}
@@ -778,8 +778,8 @@ function QuizPlayerInner({
                     className={cn(
                       "flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all min-h-11",
                       selected
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-950"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-950"
+                        : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
                     )}
                   >
                     <span
@@ -787,7 +787,7 @@ function QuizPlayerInner({
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold",
                         selected
                           ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-slate-300 bg-white"
+                          : "border-border bg-card"
                       )}
                     >
                       {selected ? "✓" : ""}
@@ -819,9 +819,9 @@ function QuizPlayerInner({
                     "min-h-12 rounded-xl border font-semibold text-sm sm:text-base transition-all",
                     selected
                       ? item.value
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                        : "border-rose-500 bg-rose-50 text-rose-800"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        ? "border-emerald-600 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                        : "border-rose-500 bg-rose-500/10 text-rose-800 dark:text-rose-300"
+                      : "border-border bg-card text-foreground/90 hover:bg-muted/70"
                   )}
                 >
                   {item.label}
@@ -857,7 +857,7 @@ function QuizPlayerInner({
 
             return (
               <div className="space-y-3">
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Bấm các mảnh bên dưới để xếp vào ô. Bấm vào ô đã xếp để gỡ ra.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -878,10 +878,10 @@ function QuizPlayerInner({
                         className={cn(
                           "min-h-13 rounded-xl border-2 border-dashed px-3 py-2 text-sm flex flex-col items-center justify-center gap-0.5 transition-colors leading-[2.2]",
                           pickedId
-                            ? "border-solid border-emerald-500 bg-emerald-50 text-emerald-950"
+                            ? "border-solid border-emerald-500 bg-emerald-500/10 text-emerald-950"
                             : isStar
-                              ? "border-amber-400 bg-amber-50/50 text-amber-700"
-                              : "border-slate-300 bg-slate-50 text-slate-400"
+                              ? "border-amber-400 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                              : "border-border bg-muted/50 text-muted-foreground/80"
                         )}
                       >
                         {isStar && !pickedId && (
@@ -911,8 +911,8 @@ function QuizPlayerInner({
                         className={cn(
                           "min-h-11 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors leading-[2.2]",
                           used
-                            ? "border-slate-100 bg-slate-100 text-slate-300 cursor-not-allowed"
-                            : "border-slate-300 bg-white text-slate-800 hover:border-emerald-400 hover:bg-emerald-50"
+                            ? "border-border/70 bg-muted text-slate-300 cursor-not-allowed"
+                            : "border-border bg-card text-foreground hover:border-emerald-400 hover:bg-emerald-500/15"
                         )}
                       >
                         <FuriganaText text={item.text} />
@@ -944,9 +944,9 @@ function QuizPlayerInner({
 
             return (
               <div className="space-y-2.5">
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Chọn 1 mục ở cột trái rồi chọn nghĩa tương ứng bên phải (hoặc ngược lại). Mỗi cặp có 1 màu riêng — bấm{" "}
-                  <span className="font-semibold text-slate-700">×</span> để gỡ nối.
+                  <span className="font-semibold text-foreground/90">×</span> để gỡ nối.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -988,10 +988,10 @@ function QuizPlayerInner({
                             className={cn(
                               "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2]",
                               isActive
-                                ? "border-slate-900 bg-slate-50 ring-2 ring-slate-400"
+                                ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
                                 : style
                                   ? style.cardClass
-                                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                                  : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
                             )}
                           >
                             <span className="min-w-0 break-words">
@@ -1023,7 +1023,7 @@ function QuizPlayerInner({
                                   [q.id]: null,
                                 }));
                               }}
-                              className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                              className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground/80 hover:border-rose-300 hover:bg-rose-500/15 hover:text-rose-600 transition-colors"
                               title="Gỡ cặp nối này"
                             >
                               <X className="h-4 w-4" />
@@ -1080,10 +1080,10 @@ function QuizPlayerInner({
                             className={cn(
                               "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-all leading-[2.2]",
                               isActive
-                                ? "border-slate-900 bg-slate-50 ring-2 ring-slate-400"
+                                ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
                                 : style
                                   ? style.cardClass
-                                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                                  : "border-border bg-card hover:border-slate-300 hover:bg-muted/70"
                             )}
                           >
                             <span className="min-w-0 break-words">
@@ -1112,7 +1112,7 @@ function QuizPlayerInner({
                                   [q.id]: null,
                                 }));
                               }}
-                              className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                              className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground/80 hover:border-rose-300 hover:bg-rose-500/15 hover:text-rose-600 transition-colors"
                               title="Gỡ cặp nối này"
                             >
                               <X className="h-4 w-4" />
@@ -1129,7 +1129,7 @@ function QuizPlayerInner({
 
         {/* Practice Mode limited instant check (Anti-Abuse, No Answer Leak) */}
         {assignment.quiz_mode === "practice" && maxChecks > 0 && (
-          <div className="space-y-2 pt-2 border-t border-slate-100">
+          <div className="space-y-2 pt-2 border-t border-border/70">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -1137,7 +1137,7 @@ function QuizPlayerInner({
                 size="sm"
                 disabled={checkingId === q.id || checksRemaining <= 0}
                 onClick={() => void handleCheckPractice(q)}
-                className="min-h-10 border-emerald-300 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                className="min-h-10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 disabled:opacity-60"
               >
                 {checkingId === q.id ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -1155,8 +1155,8 @@ function QuizPlayerInner({
                 className={cn(
                   "rounded-lg border p-3 text-sm space-y-1",
                   practice.isCorrect
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                    : "border-rose-200 bg-rose-50 text-rose-900"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-300"
                 )}
               >
                 <p className="font-semibold inline-flex items-center gap-1.5">
@@ -1173,7 +1173,7 @@ function QuizPlayerInner({
                   )}
                 </p>
                 {practice.hint && (
-                  <p className="text-slate-700 leading-relaxed">
+                  <p className="text-foreground/90 leading-relaxed">
                     {practice.hint}
                   </p>
                 )}
@@ -1197,21 +1197,21 @@ function QuizPlayerInner({
   return (
     <div className="space-y-5 pb-20">
       {/* Sticky Top Bar */}
-      <div className="sticky top-16 z-20 -mx-2 rounded-xl border border-slate-200 bg-white/95 backdrop-blur shadow-xs overflow-hidden">
+      <div className="sticky top-16 z-20 -mx-2 rounded-xl border border-border bg-card/95 backdrop-blur shadow-xs overflow-hidden">
         <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Link
               href={backHref}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted/70"
               aria-label="Quay lại bài học"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">
+              <p className="truncate text-sm font-bold text-foreground">
                 {assignment.title}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Hoàn thành {completeCount}/{visibleQuestions.length} câu (
                 {progressPercent}%)
                 {partialCount > 0 && (
@@ -1230,8 +1230,8 @@ function QuizPlayerInner({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold",
                   checksRemaining === 0
-                    ? "border-rose-200 bg-rose-50 text-rose-700"
-                    : "border-indigo-200 bg-indigo-50 text-indigo-700"
+                    ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                    : "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
                 )}
                 title="Số lượt kiểm tra tức thì còn lại"
               >
@@ -1245,8 +1245,8 @@ function QuizPlayerInner({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs sm:text-sm font-bold",
                   remainingSec < 300
-                    ? "border-rose-300 bg-rose-50 text-rose-700 animate-pulse"
-                    : "border-slate-200 bg-slate-50 text-slate-800"
+                    ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 animate-pulse"
+                    : "border-border bg-muted/50 text-foreground"
                 )}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -1285,7 +1285,7 @@ function QuizPlayerInner({
               variant="outline"
               size="sm"
               onClick={() => setConfirmResetOpen(true)}
-              className="min-h-10 gap-1.5 text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+              className="min-h-10 gap-1.5 text-muted-foreground hover:border-rose-300 hover:bg-rose-500/15 hover:text-rose-700"
               title="Làm lại toàn bài"
               aria-label="Làm lại toàn bài"
             >
@@ -1309,7 +1309,7 @@ function QuizPlayerInner({
         </div>
 
         {/* Smooth Progress Bar */}
-        <div className="h-1.5 w-full bg-slate-100">
+        <div className="h-1.5 w-full bg-muted">
           <div
             className="h-full bg-emerald-600 transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
@@ -1318,7 +1318,7 @@ function QuizPlayerInner({
       </div>
 
       {isWrongOnlyMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong>Chế độ khắc phục lỗi sai:</strong> Đang tập trung làm lại{" "}
             <strong>{visibleQuestions.length} câu chưa đúng</strong> (các câu
@@ -1328,13 +1328,13 @@ function QuizPlayerInner({
       )}
 
       {assignment.instructions && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-border bg-card p-4">
           <RichFuriganaMarkdown markdown={assignment.instructions} />
         </div>
       )}
 
       {viewMode === "focus" && (
-        <p className="hidden lg:block text-xs text-slate-400 text-right">
+        <p className="hidden lg:block text-xs text-muted-foreground/80 text-right">
           Phím tắt PC: <kbd className="rounded border px-1.5 py-0.5">1–4</kbd>{" "}
           chọn đáp án • <kbd className="rounded border px-1.5 py-0.5">←/→</kbd>{" "}
           chuyển câu • <kbd className="rounded border px-1.5 py-0.5">F</kbd> gắn
@@ -1360,7 +1360,7 @@ function QuizPlayerInner({
               className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start"
             >
               {/* Left / Sticky Passage & Audio */}
-              <div className="sticky top-[138px] lg:top-[142px] z-10 rounded-xl border border-emerald-200 bg-emerald-50/40 overflow-hidden shadow-xs lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto">
+              <div className="sticky top-[138px] lg:top-[142px] z-10 rounded-xl border border-emerald-500/30 bg-emerald-500/10 overflow-hidden shadow-xs lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto">
                 <button
                   type="button"
                   onClick={() =>
@@ -1369,12 +1369,12 @@ function QuizPlayerInner({
                       [g.id]: !mobileExpanded,
                     }))
                   }
-                  className="w-full flex items-center justify-between px-4 py-3 bg-emerald-50 border-b border-emerald-200 text-left lg:cursor-default"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-emerald-500/10 border-b border-emerald-500/30 text-left lg:cursor-default"
                 >
                   <span className="font-semibold text-sm text-emerald-950">
                     {g.title || "Đoạn văn / Audio chung"}
                   </span>
-                  <span className="lg:hidden inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                  <span className="lg:hidden inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
                     {mobileExpanded ? (
                       <>
                         Thu gọn <ChevronUp className="h-4 w-4" />
@@ -1401,11 +1401,11 @@ function QuizPlayerInner({
                     <img
                       src={g.resolved_image_url}
                       alt={g.title || "Hình minh họa"}
-                      className="w-full rounded-lg border border-slate-200 object-contain max-h-72 bg-white"
+                      className="w-full rounded-lg border border-border object-contain max-h-72 bg-card"
                     />
                   )}
                   {g.passage_text && (
-                    <div className="rounded-lg bg-white border border-slate-200 p-4 max-h-60 lg:max-h-none overflow-y-auto leading-[2.45]">
+                    <div className="rounded-lg bg-card border border-border p-4 max-h-60 lg:max-h-none overflow-y-auto leading-[2.45]">
                       <RichFuriganaMarkdown markdown={g.passage_text} />
                     </div>
                   )}
@@ -1423,16 +1423,16 @@ function QuizPlayerInner({
 
       {/* Empty Quiz Guard */}
       {visibleQuestions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 px-4 text-center space-y-2">
-          <p className="font-semibold text-slate-900">
+        <div className="rounded-xl border border-dashed border-border bg-card py-14 px-4 text-center space-y-2">
+          <p className="font-semibold text-foreground">
             Bài kiểm tra này chưa có câu hỏi nào
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Vui lòng quay lại bài học và liên hệ giáo viên bổ sung câu hỏi.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
           {viewMode === "focus" ? (
             <div className="flex items-center gap-2">
               <Button
@@ -1445,7 +1445,7 @@ function QuizPlayerInner({
                 <ChevronLeft className="mr-1 h-4 w-4" />
                 Trước
               </Button>
-              <span className="text-xs font-medium text-slate-500 px-2">
+              <span className="text-xs font-medium text-muted-foreground px-2">
                 Phần {safeFocusIdx + 1}/{sections.length}
               </span>
               <Button
@@ -1489,7 +1489,7 @@ function QuizPlayerInner({
 
       {/* Enhanced Question Navigator Grid Dialog */}
       <Dialog open={gridOpen} onOpenChange={setGridOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-card">
           <DialogHeader>
             <DialogTitle>Điều hướng câu hỏi</DialogTitle>
             <DialogDescription>
@@ -1518,7 +1518,7 @@ function QuizPlayerInner({
                   "rounded-lg px-2.5 py-1.5 text-xs font-medium min-h-9 transition-colors",
                   gridFilter === tab.key
                     ? "bg-slate-900 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    : "border border-border bg-card text-muted-foreground hover:bg-muted/70"
                 )}
               >
                 {tab.label}
@@ -1549,12 +1549,12 @@ function QuizPlayerInner({
                   className={cn(
                     "relative min-h-11 rounded-lg border font-semibold text-sm transition-colors",
                     flagged
-                      ? "border-amber-400 bg-amber-50 text-amber-800 ring-1 ring-amber-300"
+                      ? "border-amber-400 bg-amber-500/10 text-amber-800 dark:text-amber-300 ring-1 ring-amber-300"
                       : state === "complete"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
                         : state === "partial"
-                          ? "border-sky-400 bg-sky-50 text-sky-800"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                          ? "border-sky-400 bg-sky-500/10 text-sky-800 dark:text-sky-300"
+                          : "border-border bg-muted/50 text-muted-foreground hover:bg-muted"
                   )}
                 >
                   {displayIdx}
@@ -1566,7 +1566,7 @@ function QuizPlayerInner({
             })}
           </div>
           {filteredNavigatorQuestions.length === 0 && (
-            <p className="text-center text-sm text-slate-500 py-4">
+            <p className="text-center text-sm text-muted-foreground py-4">
               Không có câu hỏi nào trong bộ lọc này.
             </p>
           )}
@@ -1575,7 +1575,7 @@ function QuizPlayerInner({
 
       {/* Confirm Full-Quiz Reset Alert Dialog */}
       <Dialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>
-        <DialogContent className="sm:max-w-sm bg-white">
+        <DialogContent className="sm:max-w-sm bg-card">
           <DialogHeader>
             <DialogTitle>Xác nhận làm lại toàn bài</DialogTitle>
             <DialogDescription>
@@ -1611,7 +1611,7 @@ function QuizPlayerInner({
 
       {/* Confirm Unanswered Submit Dialog */}
       <Dialog open={confirmSubmitOpen} onOpenChange={setConfirmSubmitOpen}>
-        <DialogContent className="sm:max-w-sm bg-white">
+        <DialogContent className="sm:max-w-sm bg-card">
           <DialogHeader>
             <DialogTitle>Xác nhận nộp bài</DialogTitle>
             <DialogDescription>

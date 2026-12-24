@@ -578,7 +578,7 @@ export function QuizBuilder({
   const standaloneQuestions = questions.filter((q) => !q.group_id);
 
   return (
-    <div className="space-y-4 border-t border-slate-200 pt-4">
+    <div className="space-y-4 border-t border-border pt-4">
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -595,7 +595,7 @@ export function QuizBuilder({
             size="sm"
             variant="outline"
             onClick={openAddGroup}
-            className="min-h-9 bg-white"
+            className="min-h-9 bg-card"
           >
             <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
             Thêm nhóm Đọc/Nghe hiểu
@@ -608,7 +608,7 @@ export function QuizBuilder({
               setImportRows([]);
               setImportOpen(true);
             }}
-            className="min-h-9 bg-white"
+            className="min-h-9 bg-card"
           >
             <Upload className="mr-1.5 h-3.5 w-3.5" />
             Import CSV / Excel
@@ -622,19 +622,19 @@ export function QuizBuilder({
         return (
           <div
             key={grp.id}
-            className="rounded-xl border border-emerald-200 bg-emerald-50/30 overflow-hidden"
+            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2 bg-emerald-50 px-3.5 py-2.5 border-b border-emerald-200">
+            <div className="flex items-center justify-between gap-2 bg-emerald-500/10 px-3.5 py-2.5 border-b border-emerald-500/30">
               <div className="min-w-0 flex items-center gap-2">
-                <FolderOpen className="h-4 w-4 text-emerald-700 shrink-0" />
+                <FolderOpen className="h-4 w-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                 <span className="font-semibold text-sm text-emerald-950 truncate">
                   {grp.title || "Nhóm Đọc / Nghe hiểu"}
                 </span>
-                <Badge variant="outline" className="bg-white text-emerald-700">
+                <Badge variant="outline" className="bg-card text-emerald-700 dark:text-emerald-300">
                   {childQuestions.length} câu con
                 </Badge>
                 {grp.audio_url && (
-                  <Badge variant="outline" className="bg-white text-amber-700">
+                  <Badge variant="outline" className="bg-card text-amber-700 dark:text-amber-300">
                     Có Audio
                   </Badge>
                 )}
@@ -646,14 +646,14 @@ export function QuizBuilder({
                     size="sm"
                     variant="ghost"
                     onClick={() => openAddQuestion(grp.id)}
-                    className="h-8 text-xs text-emerald-700"
+                    className="h-8 text-xs text-emerald-700 dark:text-emerald-300"
                   >
                     + Câu con
                   </Button>
                   <button
                     type="button"
                     onClick={() => openEditGroup(grp)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-card"
                     aria-label="Sửa nhóm"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -661,7 +661,7 @@ export function QuizBuilder({
                   <button
                     type="button"
                     onClick={() => void handleDeleteGroup(grp)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-rose-500/15 hover:text-rose-600"
                     aria-label="Xóa nhóm"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -671,42 +671,42 @@ export function QuizBuilder({
             </div>
             <div className="p-3 space-y-2">
               {childQuestions.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-2">
+                <p className="text-xs text-muted-foreground text-center py-2">
                   Chưa có câu hỏi con trong nhóm này.
                 </p>
               ) : (
                 childQuestions.map((q, idx) => (
                   <div
                     key={q.id}
-                    className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                    className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs text-slate-400">
+                        <span className="font-mono text-xs text-muted-foreground/80">
                           #{idx + 1}
                         </span>
                         <Badge variant="secondary" className="text-[11px]">
                           {QUESTION_TYPE_LABELS[q.type]}
                         </Badge>
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-muted-foreground/80">
                           {q.points}đ
                         </span>
                       </div>
-                      <p className="text-slate-800 line-clamp-2">{q.prompt}</p>
+                      <p className="text-foreground line-clamp-2">{q.prompt}</p>
                     </div>
                     {canEdit && (
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => openEditQuestion(q)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground/80 hover:bg-muted hover:text-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteQ(q)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -726,42 +726,42 @@ export function QuizBuilder({
           {standaloneQuestions.map((q, idx) => (
             <div
               key={q.id}
-              className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm"
+              className="flex items-start justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2.5 text-sm"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-xs text-slate-400">
+                  <span className="font-mono text-xs text-muted-foreground/80">
                     Q{idx + 1}
                   </span>
-                  <Badge variant="outline" className="bg-white text-[11px]">
+                  <Badge variant="outline" className="bg-card text-[11px]">
                     {QUESTION_TYPE_LABELS[q.type]}
                   </Badge>
-                  <span className="text-xs text-slate-500">{q.points}đ</span>
+                  <span className="text-xs text-muted-foreground">{q.points}đ</span>
                   {q.knowledge_tags.map((tag) => (
                     <Badge
                       key={tag}
                       variant="secondary"
-                      className="text-[10px] bg-indigo-50 text-indigo-700"
+                      className="text-[10px] bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
                     >
                       {tag}
                     </Badge>
                   ))}
                 </div>
-                <p className="text-slate-800 line-clamp-2">{q.prompt}</p>
+                <p className="text-foreground line-clamp-2">{q.prompt}</p>
               </div>
               {canEdit && (
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => openEditQuestion(q)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground/80 hover:bg-card hover:text-foreground"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDeleteQ(q)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -773,14 +773,14 @@ export function QuizBuilder({
       )}
 
       {questions.length === 0 && groups.length === 0 && (
-        <p className="text-xs text-slate-500 py-4 text-center">
+        <p className="text-xs text-muted-foreground py-4 text-center">
           Bài Quiz chưa có câu hỏi nào. Bấm thêm câu hỏi hoặc Import CSV.
         </p>
       )}
 
       {/* Question Group Dialog */}
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>
               {editingGroup ? "Sửa nhóm Đọc / Nghe hiểu" : "Thêm nhóm Đọc / Nghe hiểu"}
@@ -820,7 +820,7 @@ export function QuizBuilder({
                 onUploaded={({ path }) => setGrpAudio(path)}
               />
               {grpAudio && (
-                <p className="text-xs font-mono text-emerald-700 truncate">
+                <p className="text-xs font-mono text-emerald-700 dark:text-emerald-300 truncate">
                   {grpAudio}
                 </p>
               )}
@@ -846,7 +846,7 @@ export function QuizBuilder({
                 onUploaded={({ path }) => setGrpImage(path)}
               />
               {grpImage && (
-                <p className="text-xs font-mono text-emerald-700 truncate">
+                <p className="text-xs font-mono text-emerald-700 dark:text-emerald-300 truncate">
                   {grpImage}
                 </p>
               )}
@@ -870,7 +870,7 @@ export function QuizBuilder({
 
       {/* Question Builder Dialog (6 types) */}
       <Dialog open={qDialogOpen} onOpenChange={setQDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>
               {editingQ ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}
@@ -889,7 +889,7 @@ export function QuizBuilder({
                   onChange={(e) =>
                     setQType(e.target.value as QuestionPayload["type"])
                   }
-                  className="flex min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                  className="flex min-h-10 w-full rounded-lg border border-border bg-card px-2.5 text-sm"
                 >
                   {(
                     Object.keys(QUESTION_TYPE_LABELS) as QuestionPayload["type"][]
@@ -906,7 +906,7 @@ export function QuizBuilder({
                   id="q-group"
                   value={qGroupId}
                   onChange={(e) => setQGroupId(e.target.value)}
-                  className="flex min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                  className="flex min-h-10 w-full rounded-lg border border-border bg-card px-2.5 text-sm"
                 >
                   <option value="">Câu hỏi lẻ</option>
                   {groups.map((g) => (
@@ -944,8 +944,8 @@ export function QuizBuilder({
 
             {/* Type-specific fields */}
             {(qType === "single_choice" || qType === "multi_choice") && (
-              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs font-medium text-slate-600">
+              <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+                <p className="text-xs font-medium text-muted-foreground">
                   {qType === "single_choice"
                     ? "Nhập các phương án và chọn 1 đáp án đúng:"
                     : "Nhập các phương án và tick tất cả đáp án đúng:"}
@@ -974,7 +974,7 @@ export function QuizBuilder({
                         className="h-4 w-4 accent-indigo-600"
                       />
                     )}
-                    <span className="w-5 text-xs font-semibold uppercase text-slate-500">
+                    <span className="w-5 text-xs font-semibold uppercase text-muted-foreground">
                       {opt.id}
                     </span>
                     <Input
@@ -988,7 +988,7 @@ export function QuizBuilder({
                         );
                       }}
                       placeholder={`Phương án ${opt.id.toUpperCase()}`}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                 ))}
@@ -996,7 +996,7 @@ export function QuizBuilder({
             )}
 
             {qType === "true_false" && (
-              <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/50 p-3">
                 <label className="inline-flex items-center gap-2 text-sm font-medium">
                   <input
                     type="radio"
@@ -1019,7 +1019,7 @@ export function QuizBuilder({
             )}
 
             {qType === "fill_blank" && (
-              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-3">
                 <div className="space-y-1">
                   <Label htmlFor="q-accepted">
                     Đáp án chấp nhận (phân cách bằng dấu |)
@@ -1029,7 +1029,7 @@ export function QuizBuilder({
                     value={acceptedAnswersText}
                     onChange={(e) => setAcceptedAnswersText(e.target.value)}
                     placeholder="勉強 | べんきょう"
-                    className="min-h-10 bg-white"
+                    className="min-h-10 bg-card"
                   />
                 </div>
                 <div className="flex items-center justify-between">
@@ -1046,13 +1046,13 @@ export function QuizBuilder({
             )}
 
             {qType === "ordering" && (
-              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-600">
+              <div className="space-y-2.5 rounded-lg border border-border bg-muted/50 p-3">
+                <p className="text-xs text-muted-foreground">
                   Nhập các mảnh câu theo số thứ tự 1–4:
                 </p>
                 {choiceOpts.map((opt, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className="w-5 text-xs font-semibold text-slate-500">
+                    <span className="w-5 text-xs font-semibold text-muted-foreground">
                       {idx + 1}.
                     </span>
                     <Input
@@ -1066,7 +1066,7 @@ export function QuizBuilder({
                         );
                       }}
                       placeholder={`Mảnh câu ${idx + 1}`}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                 ))}
@@ -1079,7 +1079,7 @@ export function QuizBuilder({
                       id="q-order-ans"
                       value={orderingText}
                       onChange={(e) => setOrderingText(e.target.value)}
-                      className="min-h-9 bg-white font-mono"
+                      className="min-h-9 bg-card font-mono"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1093,7 +1093,7 @@ export function QuizBuilder({
                       max="4"
                       value={starIndex}
                       onChange={(e) => setStarIndex(e.target.value)}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                 </div>
@@ -1101,8 +1101,8 @@ export function QuizBuilder({
             )}
 
             {qType === "matching" && (
-              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-600">
+              <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+                <p className="text-xs text-muted-foreground">
                   Nhập các cặp tương ứng (cột trái ↔ cột phải):
                 </p>
                 {matchPairs.map((pair, idx) => (
@@ -1118,7 +1118,7 @@ export function QuizBuilder({
                         );
                       }}
                       placeholder={`Trái ${idx + 1}`}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                     <Input
                       value={pair.rightText}
@@ -1131,7 +1131,7 @@ export function QuizBuilder({
                         );
                       }}
                       placeholder={`Phải ${idx + 1}`}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                 ))}
@@ -1204,7 +1204,7 @@ export function QuizBuilder({
 
       {/* Import Quiz CSV Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="sm:max-w-4xl max-h-[88vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-4xl max-h-[88vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>Import Câu hỏi Quiz từ Excel / CSV</DialogTitle>
             <DialogDescription>
@@ -1243,18 +1243,18 @@ export function QuizBuilder({
             {importRows.length > 0 && (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+                  <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15">
                     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                     {validCount} dòng hợp lệ
                   </Badge>
                   {errorCount > 0 && (
-                    <Badge className="bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-50">
+                    <Badge className="bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/15">
                       <XCircle className="mr-1 h-3.5 w-3.5" />
                       {errorCount} dòng lỗi
                     </Badge>
                   )}
                 </div>
-                <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
+                <div className="max-h-72 overflow-auto rounded-lg border border-border">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1270,7 +1270,7 @@ export function QuizBuilder({
                         <TableRow
                           key={r.rowNumber}
                           className={
-                            r.valid ? "bg-emerald-50/30" : "bg-rose-50/60"
+                            r.valid ? "bg-emerald-500/10" : "bg-rose-500/10"
                           }
                         >
                           <TableCell className="font-mono text-xs">
@@ -1287,11 +1287,11 @@ export function QuizBuilder({
                           </TableCell>
                           <TableCell className="text-xs">
                             {r.valid ? (
-                              <span className="text-emerald-700 font-medium">
+                              <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                                 Hợp lệ
                               </span>
                             ) : (
-                              <span className="text-rose-700">
+                              <span className="text-rose-700 dark:text-rose-300">
                                 {r.errors.join("; ")}
                               </span>
                             )}

@@ -61,12 +61,12 @@ export function JoinClassroomClient({
   }
 
   return (
-    <Card className="w-full max-w-md border-slate-200 bg-white shadow-sm">
+    <Card className="w-full max-w-md border-border bg-card shadow-sm">
       <CardHeader className="text-center space-y-2">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
           <GraduationCap className="h-6 w-6" />
         </span>
-        <CardTitle className="text-xl font-bold text-slate-900">
+        <CardTitle className="text-xl font-bold text-foreground">
           {classroom.classroom_name}
         </CardTitle>
         <CardDescription>
@@ -77,22 +77,22 @@ export function JoinClassroomClient({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-600">
+        <div className="rounded-lg border border-border bg-muted/50 p-3 text-center text-xs text-muted-foreground">
           Mã lớp:{" "}
-          <span className="font-mono font-bold text-slate-900 tracking-wider">
+          <span className="font-mono font-bold text-foreground tracking-wider">
             {inviteCode.toUpperCase()}
           </span>
         </div>
 
         {status === "active" && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-center text-sm text-emerald-800 space-y-1">
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-sm text-emerald-800 dark:text-emerald-300 space-y-1">
             <CheckCircle2 className="h-5 w-5 mx-auto text-emerald-600" />
             <p className="font-semibold">Bạn đã là học viên của lớp này</p>
           </div>
         )}
 
         {status === "pending" && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center text-sm text-amber-900 space-y-1">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-center text-sm text-amber-900 dark:text-amber-300 space-y-1">
             <Clock className="h-5 w-5 mx-auto text-amber-600" />
             <p className="font-semibold">Đang chờ giáo viên duyệt</p>
             <p className="text-xs">

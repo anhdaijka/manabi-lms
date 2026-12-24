@@ -50,16 +50,16 @@ async function StudentLessonLoader({
 
   if (!enrollment || enrollment.status !== "active") {
     return (
-      <Card className="max-w-lg mx-auto border-slate-200 bg-white mt-8">
+      <Card className="max-w-lg mx-auto border-border bg-card mt-8">
         <CardContent className="py-12 text-center space-y-4">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
             <Lock className="h-6 w-6" />
           </span>
           <div className="space-y-1">
-            <h1 className="text-lg font-bold text-slate-900">
+            <h1 className="text-lg font-bold text-foreground">
               Bạn chưa có quyền truy cập lớp học này
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Vui lòng đợi giáo viên duyệt yêu cầu tham gia lớp trước khi mở bài học.
             </p>
           </div>
@@ -103,16 +103,16 @@ async function StudentLessonLoader({
 
   if (!isModuleUnlocked) {
     return (
-      <Card className="max-w-lg mx-auto border-slate-200 bg-white mt-8">
+      <Card className="max-w-lg mx-auto border-border bg-card mt-8">
         <CardContent className="py-12 text-center space-y-4">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
             <Lock className="h-6 w-6" />
           </span>
           <div className="space-y-1">
-            <h1 className="text-lg font-bold text-slate-900">
+            <h1 className="text-lg font-bold text-foreground">
               Module này chưa được mở khóa
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Giáo viên chưa mở khóa <strong>{mod.title}</strong> cho lớp học
               của bạn.
             </p>

@@ -122,7 +122,7 @@ export function WorkspaceSettingsForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Thông tin chung</CardTitle>
           <CardDescription>
@@ -150,9 +150,9 @@ export function WorkspaceSettingsForm({
                 id="settings-slug"
                 value={workspace.slug}
                 disabled
-                className="min-h-11 bg-slate-50 font-mono text-sm text-slate-500"
+                className="min-h-11 bg-muted/50 font-mono text-sm text-muted-foreground"
               />
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground/80">
                 Đường dẫn cố định dùng để định danh Workspace của bạn.
               </p>
             </div>
@@ -189,12 +189,12 @@ export function WorkspaceSettingsForm({
                     }
                     className={`rounded-lg border p-3 text-left transition-colors min-h-11 disabled:opacity-60 ${
                       active
-                        ? "border-indigo-600 bg-indigo-50 text-indigo-900"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        ? "border-indigo-600 bg-indigo-500/10 text-indigo-900 dark:text-indigo-300"
+                        : "border-border bg-card text-foreground/90 hover:bg-muted/70"
                     }`}
                   >
                     <p className="text-sm font-medium">{option.label}</p>
-                    <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">
+                    <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
                       {option.description}
                     </p>
                   </button>
@@ -205,7 +205,7 @@ export function WorkspaceSettingsForm({
         </CardContent>
       </Card>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="border-border shadow-sm">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <CardTitle className="text-lg">Nhãn kỹ năng gợi ý</CardTitle>
@@ -232,7 +232,7 @@ export function WorkspaceSettingsForm({
               <Badge
                 key={tag}
                 variant="secondary"
-                className="gap-1.5 px-3 py-1.5 text-sm bg-indigo-50 text-indigo-800 border border-indigo-200"
+                className="gap-1.5 px-3 py-1.5 text-sm bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/30"
               >
                 <span>{tag}</span>
                 {canEdit && (

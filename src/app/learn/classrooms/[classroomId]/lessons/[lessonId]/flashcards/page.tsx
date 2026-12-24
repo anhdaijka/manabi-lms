@@ -48,10 +48,10 @@ async function FlashcardsLoader({
 
   if (!enrollment || enrollment.status !== "active") {
     return (
-      <Card className="max-w-lg mx-auto mt-8 bg-white">
+      <Card className="max-w-lg mx-auto mt-8 bg-card">
         <CardContent className="py-12 text-center space-y-3">
           <Lock className="h-8 w-8 mx-auto text-amber-600" />
-          <p className="font-semibold text-slate-900">
+          <p className="font-semibold text-foreground">
             Bạn chưa có quyền truy cập lớp học này
           </p>
           <Link
@@ -90,10 +90,10 @@ async function FlashcardsLoader({
 
   if (!rule?.is_unlocked && !isUnlockPassed(rule?.unlock_at)) {
     return (
-      <Card className="max-w-lg mx-auto mt-8 bg-white">
+      <Card className="max-w-lg mx-auto mt-8 bg-card">
         <CardContent className="py-12 text-center space-y-3">
-          <Lock className="h-8 w-8 mx-auto text-slate-500" />
-          <p className="font-semibold text-slate-900">
+          <Lock className="h-8 w-8 mx-auto text-muted-foreground" />
+          <p className="font-semibold text-foreground">
             Module này chưa được mở khóa
           </p>
           <Link

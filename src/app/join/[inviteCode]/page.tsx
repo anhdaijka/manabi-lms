@@ -23,14 +23,14 @@ async function JoinLoader({
 
   if (!lookup || lookup.length === 0) {
     return (
-      <Card className="w-full max-w-md bg-white border-slate-200 text-center">
+      <Card className="w-full max-w-md bg-card border-border text-center">
         <CardContent className="py-12 space-y-4">
-          <SearchX className="h-10 w-10 mx-auto text-slate-400" />
+          <SearchX className="h-10 w-10 mx-auto text-muted-foreground/80" />
           <div className="space-y-1">
-            <h1 className="text-lg font-bold text-slate-900">
+            <h1 className="text-lg font-bold text-foreground">
               Không tìm thấy lớp học
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Mã mời <strong className="font-mono">{decoded}</strong> không tồn
               tại hoặc lớp học đã đóng.
             </p>
@@ -78,11 +78,11 @@ export default function JoinClassroomPage({
   params: Promise<{ inviteCode: string }>;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="w-full px-4 sm:px-6 h-16 flex items-center justify-between border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-muted/50 flex flex-col">
+      <header className="w-full px-4 sm:px-6 h-16 flex items-center justify-between border-b border-border bg-card">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-slate-900 font-semibold"
+          className="inline-flex items-center gap-2.5 text-foreground font-semibold"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
             <BookOpen className="h-5 w-5" />

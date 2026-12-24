@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/auth/login-form";
 import { JoinClassInput } from "@/components/learn/join-class-input";
+import { PixelLogo } from "@/components/shared/pixel-logo";
+import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
+import { HomeMascotWelcome } from "@/components/home/home-mascot-welcome";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -53,73 +55,78 @@ async function HomeGatewayLoader(): Promise<React.ReactNode> {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-8 px-4 sm:px-6">
+    <div className="min-h-screen bg-transparent flex flex-col">
+      <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6">
+        <div className="clay-panel mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-5 bg-card/90 backdrop-blur-md">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-slate-900 font-semibold tracking-tight whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 text-foreground font-heading font-extrabold tracking-tight whitespace-nowrap shrink-0"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-              <BookOpen className="h-5 w-5" />
-            </span>
+            <PixelLogo size={36} />
             <span className="text-lg">
-              Manabi<span className="text-emerald-600">LMS</span>
+              Manabi<span className="text-primary">LMS</span>
             </span>
           </Link>
 
-          <Link
-            href="/register"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "min-h-10 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
-            )}
-          >
-            Tạo tài khoản
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeQuickToggle />
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "min-h-10 px-4 whitespace-nowrap shrink-0"
+              )}
+            >
+              Tạo tài khoản
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="flex-1 flex items-center">
-        <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-10 lg:gap-14 items-center">
-            {/* Cột trái: Nhận diện gọn & Ô nhập mã lớp trực diện */}
-            <div className="space-y-7">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-8 lg:gap-10 items-center">
+            {/* Cột trái: Tiêu đề Playful Education, Mochi đại diện duy nhất & Ô nhập mã lớp Claymorphism */}
+            <div className="space-y-6">
               <div className="space-y-3">
-                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-[1.2] text-balance">
-                  Không gian học tập gọn gàng,{" "}
-                  <span className="text-emerald-600">rõ lộ trình từng buổi.</span>
+                <h1 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-foreground leading-[1.15] text-balance">
+                  Học ngoại ngữ sống động,{" "}
+                  <span className="text-primary">rõ lộ trình từng buổi.</span>
                 </h1>
-                <p className="max-w-lg text-base text-slate-600 leading-relaxed">
+                <p className="max-w-lg text-sm sm:text-base text-muted-foreground leading-relaxed">
                   Nhập mã lớp giáo viên gửi để tham gia ngay, hoặc đăng nhập để
-                  tiếp tục bài giảng, Flashcard và bài tập của bạn.
+                  học bài có phiên âm, chinh phục game ôn từ vựng 2D và thảo luận
+                  cùng cả lớp.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-                <div className="space-y-0.5">
-                  <h2 className="text-sm font-semibold text-slate-900">
+              <HomeMascotWelcome />
+
+              <div className="clay-card p-5 sm:p-6 space-y-3">
+                <div className="space-y-1">
+                  <h2 className="font-heading text-base font-extrabold text-foreground">
                     Học sinh đã có mã lớp?
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Nhập mã mời (ví dụ: LAN-N4K05) để xem thông tin và xin vào lớp.
+                  <p className="text-xs text-muted-foreground">
+                    Nhập mã mời (ví dụ: LAN-N4K05) để xem thông tin và vào lớp
+                    ngay lập tức.
                   </p>
                 </div>
                 <JoinClassInput />
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
                 <span>Bài giảng có phiên âm</span>
                 <span aria-hidden="true">·</span>
-                <span>Flashcard lật thẻ</span>
+                <span>3 Game Pixel theo bài học</span>
                 <span aria-hidden="true">·</span>
-                <span>Bài tập 4 kỹ năng</span>
+                <span>Thảo luận trực tiếp</span>
                 <span aria-hidden="true">·</span>
-                <span>Sổ tay lỗi sai</span>
+                <span>Linh vật đồng hành</span>
               </div>
             </div>
 
-            {/* Cột phải: Màn hình đăng nhập trực diện */}
+            {/* Cột phải: Màn hình đăng nhập Claymorphism trực diện */}
             <div className="w-full flex justify-center lg:justify-end">
               <LoginForm />
             </div>
@@ -127,8 +134,8 @@ async function HomeGatewayLoader(): Promise<React.ReactNode> {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white py-4 text-center text-xs text-slate-400">
-        ManabiLMS
+      <footer className="py-5 text-center text-xs font-medium text-muted-foreground">
+        ManabiLMS · Nền tảng học ngoại ngữ sống động &amp; giàu cảm hứng
       </footer>
     </div>
   );
@@ -138,19 +145,21 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex flex-col">
-          <div className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
-            <Skeleton className="h-8 w-36" />
-            <Skeleton className="h-9 w-28" />
+        <div className="min-h-screen bg-background flex flex-col">
+          <div className="px-4 pt-3 sm:px-6">
+            <div className="mx-auto h-16 max-w-5xl rounded-2xl bg-card px-6 flex items-center justify-between shadow-(--clay-shadow-sm)">
+              <Skeleton className="h-8 w-36 rounded-xl" />
+              <Skeleton className="h-9 w-28 rounded-xl" />
+            </div>
           </div>
           <div className="flex-1 flex items-center justify-center px-4">
-            <div className="mx-auto w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-12 items-center">
+            <div className="mx-auto w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-10 items-center">
               <div className="space-y-4">
-                <Skeleton className="h-10 w-3/4" />
-                <Skeleton className="h-5 w-full max-w-md" />
-                <Skeleton className="h-28 w-full rounded-2xl" />
+                <Skeleton className="h-12 w-3/4 rounded-2xl" />
+                <Skeleton className="h-44 w-full rounded-[1.75rem]" />
+                <Skeleton className="h-28 w-full rounded-[1.75rem]" />
               </div>
-              <Skeleton className="h-[440px] w-full rounded-2xl" />
+              <Skeleton className="h-[440px] w-full rounded-[1.75rem]" />
             </div>
           </div>
         </div>

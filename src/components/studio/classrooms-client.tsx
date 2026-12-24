@@ -174,10 +174,10 @@ export function ClassroomsClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Quản lý Lớp học
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Tạo nhiều lớp từ cùng một giáo trình, duyệt học sinh và điều tiết mở
             khóa theo tuần.
           </p>
@@ -224,7 +224,7 @@ export function ClassroomsClient({
                 "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                 statusFilter === tab.key
                   ? "bg-indigo-600 text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  : "bg-card border border-border text-muted-foreground hover:bg-muted/70"
               )}
             >
               {tab.label}
@@ -234,16 +234,16 @@ export function ClassroomsClient({
       )}
 
       {classrooms.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white">
+        <Card className="border-dashed border-border bg-card">
           <CardContent className="flex flex-col items-center justify-center py-14 text-center space-y-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600">
               <Users className="h-6 w-6" />
             </span>
             <div className="space-y-1 max-w-md">
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-foreground">
                 Chưa có lớp học nào đang mở
               </p>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {courses.length === 0
                   ? "Hãy tạo 1 khóa học trong mục Giáo trình trước khi mở lớp."
                   : "Tạo lớp học để nhận mã mời gửi vào nhóm Zalo cho học sinh."}
@@ -273,8 +273,8 @@ export function ClassroomsClient({
           </CardContent>
         </Card>
       ) : filteredClassrooms.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white">
-          <CardContent className="py-10 text-center text-sm text-slate-500">
+        <Card className="border-dashed border-border bg-card">
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
             Không có lớp học nào trong mục này.
           </CardContent>
         </Card>
@@ -283,7 +283,7 @@ export function ClassroomsClient({
           {filteredClassrooms.map((cls) => (
             <Card
               key={cls.id}
-              className="border-slate-200 bg-white shadow-xs hover:border-indigo-300 transition-all flex flex-col"
+              className="border-border bg-card shadow-xs hover:border-indigo-300 transition-all flex flex-col"
             >
               <CardHeader className="space-y-2 pb-3">
                 <div className="flex items-center justify-between gap-2">
@@ -291,8 +291,8 @@ export function ClassroomsClient({
                     variant="outline"
                     className={
                       cls.is_active
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "text-slate-500"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "text-muted-foreground"
                     }
                   >
                     {cls.is_active ? "Đang học" : "Đã đóng"}
@@ -311,14 +311,14 @@ export function ClassroomsClient({
                         size="icon"
                         aria-label={`Chỉnh sửa lớp ${cls.name}`}
                         onClick={() => openEditDialog(cls)}
-                        className="h-8 w-8 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                        className="h-8 w-8 text-muted-foreground/80 hover:text-indigo-600 hover:bg-indigo-500/15"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                     )}
                   </div>
                 </div>
-                <CardTitle className="text-base font-semibold text-slate-900">
+                <CardTitle className="text-base font-semibold text-foreground">
                   <Link
                     href={`/studio/classrooms/${cls.id}`}
                     className="hover:text-indigo-700"
@@ -332,10 +332,10 @@ export function ClassroomsClient({
               </CardHeader>
 
               <CardContent className="pt-0 pb-4 flex-1 space-y-3">
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs">
                   <div>
-                    <span className="text-slate-500">Mã mời: </span>
-                    <span className="font-mono font-bold text-slate-900 tracking-wider">
+                    <span className="text-muted-foreground">Mã mời: </span>
+                    <span className="font-mono font-bold text-foreground tracking-wider">
                       {cls.invite_code}
                     </span>
                   </div>
@@ -358,15 +358,15 @@ export function ClassroomsClient({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs text-slate-600">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
+                    <Users className="h-3.5 w-3.5 text-muted-foreground/80" />
                     {cls.active_students} học viên đang học
                   </span>
                 </div>
               </CardContent>
 
-              <CardFooter className="border-t border-slate-100 pt-3 gap-2">
+              <CardFooter className="border-t border-border/70 pt-3 gap-2">
                 <Link
                   href={`/studio/classrooms/${cls.id}/students`}
                   className={cn(
@@ -394,7 +394,7 @@ export function ClassroomsClient({
 
       {/* Create Classroom Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-card">
           <DialogHeader>
             <DialogTitle>Mở lớp học mới</DialogTitle>
             <DialogDescription>
@@ -421,7 +421,7 @@ export function ClassroomsClient({
                 id="cls-course"
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
-                className="flex min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                className="flex min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm"
                 required
               >
                 {courses.length === 0 && (
@@ -458,12 +458,12 @@ export function ClassroomsClient({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 p-3">
               <div>
-                <p className="text-sm font-medium text-slate-800">
+                <p className="text-sm font-medium text-foreground">
                   Yêu cầu giáo viên duyệt tay
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Học sinh nhập mã sẽ ở trạng thái chờ duyệt cho tới khi bạn xác
                   nhận học phí.
                 </p>
@@ -497,7 +497,7 @@ export function ClassroomsClient({
 
       {/* Edit Classroom Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-card">
           <DialogHeader>
             <DialogTitle>Chỉnh sửa lớp học</DialogTitle>
             <DialogDescription>
@@ -527,12 +527,12 @@ export function ClassroomsClient({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 p-3">
               <div>
-                <p className="text-sm font-medium text-slate-800">
+                <p className="text-sm font-medium text-foreground">
                   Yêu cầu giáo viên duyệt tay
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Học sinh nhập mã sẽ ở trạng thái chờ duyệt trước khi vào lớp.
                 </p>
               </div>
@@ -542,12 +542,12 @@ export function ClassroomsClient({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 p-3">
               <div>
-                <p className="text-sm font-medium text-slate-800">
+                <p className="text-sm font-medium text-foreground">
                   Trạng thái lớp đang mở
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Tắt tùy chọn này khi khóa học đã kết thúc để đóng nhận học
                   viên mới.
                 </p>

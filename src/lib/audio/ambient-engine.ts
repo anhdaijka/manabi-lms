@@ -276,6 +276,70 @@ class AmbientSoundEngine {
     });
   }
 
+  public playGameFx(
+    kind: "hit" | "crit" | "miss" | "combo" | "victory" | "pet_pat" | "level_up"
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const seq: { f: number; t: number; d: number; type: OscillatorType; v: number }[] =
+      kind === "hit"
+        ? [
+            { f: 520, t: 0, d: 0.08, type: "triangle", v: 0.14 },
+            { f: 780, t: 0.05, d: 0.1, type: "triangle", v: 0.12 },
+          ]
+        : kind === "crit"
+          ? [
+              { f: 587, t: 0, d: 0.07, type: "square", v: 0.1 },
+              { f: 880, t: 0.06, d: 0.08, type: "square", v: 0.1 },
+              { f: 1175, t: 0.12, d: 0.16, type: "triangle", v: 0.14 },
+            ]
+          : kind === "miss"
+            ? [
+                { f: 240, t: 0, d: 0.12, type: "sawtooth", v: 0.08 },
+                { f: 180, t: 0.1, d: 0.16, type: "sawtooth", v: 0.07 },
+              ]
+            : kind === "combo"
+              ? [
+                  { f: 659, t: 0, d: 0.07, type: "sine", v: 0.12 },
+                  { f: 880, t: 0.06, d: 0.09, type: "sine", v: 0.12 },
+                  { f: 1046, t: 0.12, d: 0.14, type: "sine", v: 0.13 },
+                ]
+              : kind === "pet_pat"
+                ? [
+                    { f: 660, t: 0, d: 0.07, type: "sine", v: 0.1 },
+                    { f: 880, t: 0.07, d: 0.12, type: "sine", v: 0.11 },
+                  ]
+                : kind === "level_up"
+                  ? [
+                      { f: 523.25, t: 0, d: 0.1, type: "triangle", v: 0.13 },
+                      { f: 659.25, t: 0.09, d: 0.1, type: "triangle", v: 0.13 },
+                      { f: 783.99, t: 0.18, d: 0.12, type: "triangle", v: 0.14 },
+                      { f: 1046.5, t: 0.28, d: 0.28, type: "sine", v: 0.16 },
+                    ]
+                  : [
+                      { f: 523.25, t: 0, d: 0.1, type: "triangle", v: 0.12 },
+                      { f: 659.25, t: 0.09, d: 0.1, type: "triangle", v: 0.12 },
+                      { f: 783.99, t: 0.18, d: 0.12, type: "triangle", v: 0.13 },
+                      { f: 1046.5, t: 0.28, d: 0.35, type: "triangle", v: 0.15 },
+                    ];
+
+    seq.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      gain.gain.setValueAtTime(0.0001, now + n.t);
+      gain.gain.linearRampToValueAtTime(n.v, now + n.t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.02);
+    });
+  }
+
   public dispose() {
     this.channels.forEach((ch) => ch.cleanup());
     this.channels.clear();

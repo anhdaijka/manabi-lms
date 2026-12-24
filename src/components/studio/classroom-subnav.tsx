@@ -30,6 +30,7 @@ export function ClassroomSubnav({
       exact: false,
     },
     { href: `${base}/schedule`, label: "Lộ trình & Hạn", exact: false },
+    { href: `${base}/discussions`, label: "Thảo luận", exact: false },
     { href: `${base}/analytics`, label: "Phân tích lỗi", exact: false },
     { href: `${base}/sessions`, label: "Buổi học", exact: false },
   ];
@@ -47,7 +48,7 @@ export function ClassroomSubnav({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
       <nav className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
         {tabs.map((tab) => {
           const active = tab.exact
@@ -60,8 +61,8 @@ export function ClassroomSubnav({
               className={cn(
                 "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors min-h-10 inline-flex items-center",
                 active
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               {tab.label}
@@ -73,7 +74,7 @@ export function ClassroomSubnav({
       <button
         type="button"
         onClick={() => void copyInvite()}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 shrink-0 min-h-10"
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90 shrink-0 min-h-10"
       >
         <span className="font-mono">{inviteCode}</span>
         {copied ? (

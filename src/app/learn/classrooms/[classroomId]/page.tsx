@@ -44,10 +44,10 @@ async function ClassroomRoadmapLoader({
 
   if (!enrollment || enrollment.status !== "active") {
     return (
-      <Card className="max-w-lg mx-auto mt-8 bg-white">
+      <Card className="max-w-lg mx-auto mt-8 bg-card">
         <CardContent className="py-12 text-center space-y-3">
           <Lock className="h-8 w-8 mx-auto text-amber-600" />
-          <p className="font-semibold text-slate-900">
+          <p className="font-semibold text-foreground">
             Bạn chưa được duyệt vào lớp học này
           </p>
           <Link href="/learn" className={cn(buttonVariants({ variant: "outline" }))}>

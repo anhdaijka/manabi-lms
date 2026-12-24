@@ -21,19 +21,19 @@ export function RouteError({
 }: RouteErrorProps) {
   return (
     <div className="flex min-h-[50vh] w-full items-center justify-center p-4">
-      <Card className="w-full max-w-md border-slate-200 bg-white shadow-sm">
+      <Card className="w-full max-w-md border-border bg-card shadow-sm">
         <CardContent className="p-6 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <h2 className="text-lg font-bold text-foreground">{title}</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Có sự cố tạm thời khi kết nối dữ liệu. Vui lòng thử tải lại hoặc
               quay về trang chính.
             </p>
             {error.digest && (
-              <p className="text-[11px] font-mono text-slate-400">
+              <p className="text-[11px] font-mono text-muted-foreground/80">
                 Mã tham chiếu: {error.digest}
               </p>
             )}

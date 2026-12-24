@@ -82,25 +82,25 @@ const STATUS_META: Record<
 > = {
   present: {
     label: "Có mặt",
-    badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    badgeClass: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
     buttonClass:
-      "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+      "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20",
   },
   late: {
     label: "Đi muộn",
-    badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+    badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
     buttonClass:
-      "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100",
+      "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20",
   },
   absent_excused: {
     label: "Vắng có phép",
-    badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
-    buttonClass: "border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100",
+    badgeClass: "bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/30",
+    buttonClass: "border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300 hover:bg-sky-500/20",
   },
   absent: {
     label: "Vắng",
-    badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
-    buttonClass: "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100",
+    badgeClass: "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30",
+    buttonClass: "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300 hover:bg-rose-500/20",
   },
 };
 
@@ -334,10 +334,10 @@ export function ClassroomSessionsClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-foreground">
             Nhật ký buổi học &amp; Điểm danh 1 chạm
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Ghi lại nội dung từng buổi Zoom, gắn bài tập cần làm và điểm danh nhanh {students.length} học viên.
           </p>
         </div>
@@ -354,14 +354,14 @@ export function ClassroomSessionsClient({
 
       {/* Timeline */}
       {sessions.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white">
+        <Card className="border-dashed border-border bg-card">
           <CardContent className="py-12 text-center space-y-3">
             <CalendarDays className="mx-auto h-10 w-10 text-slate-300" />
             <div className="space-y-1">
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-foreground">
                 Chưa có nhật ký buổi học nào
               </p>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 Bấm &quot;Tạo nhật ký buổi học&quot; sau mỗi buổi dạy để học viên xem lại bài giảng và điểm danh.
               </p>
             </div>
@@ -389,7 +389,7 @@ export function ClassroomSessionsClient({
             }
 
             return (
-              <Card key={session.id} className="bg-white border-slate-200">
+              <Card key={session.id} className="bg-card border-border">
                 <CardContent className="p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1.5 min-w-0 flex-1">
@@ -399,16 +399,16 @@ export function ClassroomSessionsClient({
                             Buổi #{session.sessionNumber}
                           </Badge>
                         )}
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                           <CalendarDays className="h-3.5 w-3.5" />
                           {formatDateVN(session.sessionDate)}
                         </span>
                       </div>
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                      <h3 className="text-base sm:text-lg font-bold text-foreground">
                         {session.title}
                       </h3>
                       {session.summary && (
-                        <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
+                        <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
                           {session.summary}
                         </p>
                       )}
@@ -429,7 +429,7 @@ export function ClassroomSessionsClient({
                         variant="outline"
                         disabled={deletingId === session.id}
                         onClick={() => void handleDelete(session)}
-                        className="min-h-11 px-3 border-rose-200 text-rose-700 hover:bg-rose-50"
+                        className="min-h-11 px-3 border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -466,7 +466,7 @@ export function ClassroomSessionsClient({
                   {/* Linked lessons & assignments */}
                   {(session.linkedLessonIds.length > 0 ||
                     session.linkedAssignmentIds.length > 0) && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border/70">
                       {session.linkedLessonIds.map((lid) => {
                         const les = lessonMap.get(lid);
                         if (!les) return null;
@@ -474,7 +474,7 @@ export function ClassroomSessionsClient({
                           <Badge
                             key={lid}
                             variant="outline"
-                            className="border-emerald-200 bg-emerald-50 text-emerald-800 py-1 px-2.5"
+                            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 py-1 px-2.5"
                           >
                             <BookOpen className="mr-1.5 h-3.5 w-3.5" />
                             {les.title}
@@ -488,7 +488,7 @@ export function ClassroomSessionsClient({
                           <Badge
                             key={aid}
                             variant="outline"
-                            className="border-sky-200 bg-sky-50 text-sky-800 py-1 px-2.5"
+                            className="border-sky-500/30 bg-sky-500/10 text-sky-800 dark:text-sky-300 py-1 px-2.5"
                           >
                             <ClipboardList className="mr-1.5 h-3.5 w-3.5" />
                             {asg.title}
@@ -506,7 +506,7 @@ export function ClassroomSessionsClient({
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>
               {editingSessionId ? "Chỉnh sửa nhật ký buổi học" : "Tạo nhật ký buổi học"}
@@ -569,7 +569,7 @@ export function ClassroomSessionsClient({
             {/* Linked lessons */}
             {lessons.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-slate-500">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                   Gắn bài học liên quan
                 </Label>
                 <div className="flex flex-wrap gap-2">
@@ -583,8 +583,8 @@ export function ClassroomSessionsClient({
                         className={cn(
                           "min-h-10 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-1.5",
                           active
-                            ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300"
+                            : "border-border bg-card text-foreground/90 hover:bg-muted/70"
                         )}
                       >
                         <BookOpen className="h-3.5 w-3.5" />
@@ -599,7 +599,7 @@ export function ClassroomSessionsClient({
             {/* Linked assignments */}
             {assignments.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-slate-500">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                   Gắn bài tập về nhà
                 </Label>
                 <div className="flex flex-wrap gap-2">
@@ -613,8 +613,8 @@ export function ClassroomSessionsClient({
                         className={cn(
                           "min-h-10 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-1.5",
                           active
-                            ? "border-sky-500 bg-sky-50 text-sky-900"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-sky-500 bg-sky-500/10 text-sky-900 dark:text-sky-300"
+                            : "border-border bg-card text-foreground/90 hover:bg-muted/70"
                         )}
                       >
                         <ClipboardList className="h-3.5 w-3.5" />
@@ -629,14 +629,14 @@ export function ClassroomSessionsClient({
             {/* 1-Tap Attendance List */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <Label className="text-xs uppercase tracking-wide text-slate-500">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                   Điểm danh học viên ({students.length})
                 </Label>
                 {students.length > 0 && (
                   <button
                     type="button"
                     onClick={markAllPresent}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Tất cả có mặt
@@ -645,11 +645,11 @@ export function ClassroomSessionsClient({
               </div>
 
               {students.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500">
+                <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
                   Lớp chưa có học viên nào được duyệt.
                 </p>
               ) : (
-                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/40">
+                <div className="divide-y divide-border/70 rounded-xl border border-border bg-muted/60">
                   {students.map((student) => {
                     const entry = attendance[student.id] ?? {
                       status: "present" as const,
@@ -662,10 +662,10 @@ export function ClassroomSessionsClient({
                         className="p-3 flex flex-col sm:flex-row sm:items-center gap-2.5"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-slate-900">
+                          <p className="truncate text-sm font-medium text-foreground">
                             {student.fullName}
                           </p>
-                          <p className="truncate text-xs text-slate-500">
+                          <p className="truncate text-xs text-muted-foreground">
                             {student.email}
                           </p>
                         </div>
@@ -687,7 +687,7 @@ export function ClassroomSessionsClient({
                               updateStudentNote(student.id, e.target.value)
                             }
                             placeholder="Ghi chú..."
-                            className="min-h-11 bg-white sm:w-44"
+                            className="min-h-11 bg-card sm:w-44"
                           />
                         </div>
                       </div>

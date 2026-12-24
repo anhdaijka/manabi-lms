@@ -86,7 +86,7 @@ function ReadableAnswerDisplay({
   correctPairsMap?: Map<string, string>;
 }) {
   if (parsed.kind === "empty") {
-    return <span className="italic text-slate-400">Chưa trả lời</span>;
+    return <span className="italic text-muted-foreground/80">Chưa trả lời</span>;
   }
 
   if (parsed.kind === "text") {
@@ -95,10 +95,10 @@ function ReadableAnswerDisplay({
         className={cn(
           "font-semibold leading-[2.2]",
           tone === "correct"
-            ? "text-emerald-800"
+            ? "text-emerald-800 dark:text-emerald-300"
             : tone === "wrong"
-              ? "text-rose-800"
-              : "text-slate-900"
+              ? "text-rose-800 dark:text-rose-300"
+              : "text-foreground"
         )}
       >
         <FuriganaText text={parsed.text} />
@@ -115,16 +115,16 @@ function ReadableAnswerDisplay({
               className={cn(
                 "rounded-md border px-2 py-0.5 text-xs sm:text-sm font-medium leading-[2]",
                 tone === "correct"
-                  ? "border-emerald-300 bg-emerald-100/70 text-emerald-950"
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-950"
                   : tone === "wrong"
-                    ? "border-rose-300 bg-rose-100/70 text-rose-950"
-                    : "border-slate-200 bg-white text-slate-900"
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-950"
+                    : "border-border bg-card text-foreground"
               )}
             >
               <FuriganaText text={item} />
             </span>
             {idx < parsed.items.length - 1 && (
-              <span className="text-xs font-bold text-slate-400">
+              <span className="text-xs font-bold text-muted-foreground/80">
                 {parsed.separator.trim()}
               </span>
             )}
@@ -146,8 +146,8 @@ function ReadableAnswerDisplay({
             className={cn(
               "flex flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs sm:text-sm font-medium leading-[2]",
               tone === "correct" || (correctPairsMap && pairOk)
-                ? "border-emerald-300 bg-emerald-100/70 text-emerald-950"
-                : "border-rose-300 bg-rose-100/70 text-rose-950"
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-950"
+                : "border-rose-500/40 bg-rose-500/15 text-rose-950"
             )}
           >
             <FuriganaText text={p.leftText} />
@@ -262,13 +262,13 @@ export function QuizReview({
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href={backHref}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="min-w-0">
-              <p className="text-xs text-slate-500">Kết quả bài làm</p>
-              <h1 className="truncate font-bold text-slate-900">
+              <p className="text-xs text-muted-foreground">Kết quả bài làm</p>
+              <h1 className="truncate font-bold text-foreground">
                 {assignmentTitle}
               </h1>
             </div>
@@ -277,20 +277,20 @@ export function QuizReview({
         </div>
 
         {/* Summary Score Card */}
-        <Card className="border-emerald-200 bg-emerald-50/50">
+        <Card className="border-emerald-500/30 bg-emerald-500/10">
           <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs uppercase font-semibold tracking-wider text-emerald-700">
+              <p className="text-xs uppercase font-semibold tracking-wider text-emerald-700 dark:text-emerald-300">
                 Điểm số đạt được
               </p>
-              <p className="text-3xl font-bold text-slate-900">
+              <p className="text-3xl font-bold text-foreground">
                 {score}{" "}
-                <span className="text-lg font-normal text-slate-500">
+                <span className="text-lg font-normal text-muted-foreground">
                   / {maxScore}
                 </span>
               </p>
               {submittedAt && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Nộp lúc {new Date(submittedAt).toLocaleString("vi-VN")}
                 </p>
               )}
@@ -316,7 +316,7 @@ export function QuizReview({
                     className={cn(
                       "min-h-11",
                       wrongQuestionIds.length > 0 && onRetryWrongOnly
-                        ? "bg-white border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                        ? "bg-card border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/15"
                         : "bg-emerald-600 text-white hover:bg-emerald-700"
                     )}
                   >
@@ -331,9 +331,9 @@ export function QuizReview({
 
         {/* Knowledge-Tag Breakdown */}
         {answersUnlocked && tagBreakdown.length > 0 && (
-          <Card className="border-slate-200 bg-white">
+          <Card className="border-border bg-card">
             <CardContent className="p-4 sm:p-5 space-y-3">
-              <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <BarChart3 className="h-4 w-4 text-indigo-600" />
                 Phân tích kết quả theo nhóm kiến thức
               </p>
@@ -341,20 +341,20 @@ export function QuizReview({
                 {tagBreakdown.map((item) => (
                   <div
                     key={item.tag}
-                    className="rounded-lg border border-slate-100 bg-slate-50/70 p-3 space-y-1.5"
+                    className="rounded-lg border border-border/70 bg-muted/60 p-3 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <span className="font-medium text-slate-800">
+                      <span className="font-medium text-foreground">
                         {item.tag}
                       </span>
                       <span
                         className={cn(
                           "font-bold",
                           item.percent >= 80
-                            ? "text-emerald-700"
+                            ? "text-emerald-700 dark:text-emerald-300"
                             : item.percent >= 50
-                              ? "text-amber-700"
-                              : "text-rose-700"
+                              ? "text-amber-700 dark:text-amber-300"
+                              : "text-rose-700 dark:text-rose-300"
                         )}
                       >
                         {item.correct}/{item.total} ({item.percent}%)
@@ -381,13 +381,13 @@ export function QuizReview({
         )}
 
         {!answersUnlocked ? (
-          <Card className="border-amber-200 bg-amber-50/70">
+          <Card className="border-amber-500/30 bg-amber-500/10">
             <CardContent className="py-10 text-center space-y-2">
               <Clock className="h-9 w-9 mx-auto text-amber-600" />
               <p className="font-semibold text-amber-950">
                 Đã nộp bài thành công — Đáp án đang được ẩn
               </p>
-              <p className="text-sm text-amber-900/80">
+              <p className="text-sm text-amber-900 dark:text-amber-300/80">
                 {unlockAt
                   ? `Đáp án và lời giải chi tiết sẽ tự động mở lúc ${new Date(
                       unlockAt
@@ -402,9 +402,9 @@ export function QuizReview({
             {groups
               .filter((g) => g.audio_transcript)
               .map((g) => (
-                <Card key={g.id} className="border-slate-200 bg-white">
+                <Card key={g.id} className="border-border bg-card">
                   <CardContent className="p-4 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Transcript: {g.title || "Bài nghe"}
                     </p>
                     <RichFuriganaMarkdown markdown={g.audio_transcript!} />
@@ -438,8 +438,8 @@ export function QuizReview({
                 <Card
                   key={q.id}
                   className={cn(
-                    "bg-white border",
-                    isCorrect ? "border-emerald-200" : "border-rose-200"
+                    "bg-card border",
+                    isCorrect ? "border-emerald-500/30" : "border-rose-500/30"
                   )}
                 >
                   <CardContent className="p-4 sm:p-5 space-y-3">
@@ -448,8 +448,8 @@ export function QuizReview({
                         <Badge
                           className={
                             isCorrect
-                              ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
-                              : "bg-rose-100 text-rose-800 hover:bg-rose-100"
+                              ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20"
+                              : "bg-rose-500/15 text-rose-800 dark:text-rose-300 hover:bg-rose-500/20"
                           }
                         >
                           {isCorrect ? (
@@ -463,7 +463,7 @@ export function QuizReview({
                           <Badge
                             key={tag}
                             variant="outline"
-                            className="text-[11px] text-slate-600"
+                            className="text-[11px] text-muted-foreground"
                           >
                             {tag}
                           </Badge>
@@ -480,8 +480,8 @@ export function QuizReview({
                         className={cn(
                           "min-h-9 text-xs",
                           hasAsked
-                            ? "border-amber-300 bg-amber-50 text-amber-800"
-                            : "text-slate-600"
+                            ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                            : "text-muted-foreground"
                         )}
                       >
                         <HelpCircle className="mr-1.5 h-3.5 w-3.5" />
@@ -489,7 +489,7 @@ export function QuizReview({
                       </Button>
                     </div>
 
-                    <div className="text-base text-slate-900 leading-[2.45]">
+                    <div className="text-base text-foreground leading-[2.45]">
                       <FuriganaText text={q.prompt} />
                     </div>
 
@@ -498,11 +498,11 @@ export function QuizReview({
                         className={cn(
                           "rounded-lg border p-3 space-y-1",
                           isCorrect
-                            ? "bg-emerald-50/40 border-emerald-200"
-                            : "bg-rose-50/40 border-rose-200"
+                            ? "bg-emerald-500/10 border-emerald-500/30"
+                            : "bg-rose-500/10 border-rose-500/30"
                         )}
                       >
-                        <p className="text-xs font-medium text-slate-500">
+                        <p className="text-xs font-medium text-muted-foreground">
                           Bạn đã chọn:
                         </p>
                         <ReadableAnswerDisplay
@@ -513,8 +513,8 @@ export function QuizReview({
                       </div>
 
                       {readableCorrect && (
-                        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-1">
-                          <p className="text-xs font-medium text-emerald-700">
+                        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1">
+                          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                             Đáp án đúng:
                           </p>
                           <ReadableAnswerDisplay
@@ -526,8 +526,8 @@ export function QuizReview({
                     </div>
 
                     {ans?.explanation && (
-                      <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm text-slate-700 leading-[2.2]">
-                        <span className="font-semibold text-slate-900">
+                      <div className="rounded-lg bg-muted/50 border border-border p-3 text-sm text-foreground/90 leading-[2.2]">
+                        <span className="font-semibold text-foreground">
                           Giải thích:{" "}
                         </span>
                         <FuriganaText text={ans.explanation} />
@@ -535,7 +535,7 @@ export function QuizReview({
                     )}
 
                     {askOpenId === q.id && (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
                         <Textarea
                           rows={2}
                           value={notes[q.id] ?? ""}
@@ -546,7 +546,7 @@ export function QuizReview({
                             }))
                           }
                           placeholder="VD: Em chưa hiểu sao không dùng trợ từ に ở câu này..."
-                          className="bg-white"
+                          className="bg-card"
                         />
                         <div className="flex justify-end gap-2">
                           <Button

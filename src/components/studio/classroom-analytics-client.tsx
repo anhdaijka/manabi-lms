@@ -144,12 +144,12 @@ function renderNonChoiceAnswerSummary(slide: AnalyticsQuestionSlide): React.Reac
     const answers = correct.accepted_answers.filter((a): a is string => typeof a === "string");
     return (
       <div className="space-y-2">
-        <p className="text-sm font-semibold text-emerald-800">Đáp án chấp nhận:</p>
+        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Đáp án chấp nhận:</p>
         <div className="flex flex-wrap gap-2">
           {answers.map((ans, idx) => (
             <Badge
               key={idx}
-              className="bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1.5 text-lg"
+              className="bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/40 px-3 py-1.5 text-lg"
             >
               <FuriganaText text={ans} />
             </Badge>
@@ -171,14 +171,14 @@ function renderNonChoiceAnswerSummary(slide: AnalyticsQuestionSlide): React.Reac
     const orderedIds = correct.ordered_ids.filter((id): id is string => typeof id === "string");
     return (
       <div className="space-y-2">
-        <p className="text-sm font-semibold text-emerald-800">Thứ tự đúng:</p>
+        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Thứ tự đúng:</p>
         <div className="flex flex-wrap items-center gap-2">
           {orderedIds.map((id, idx) => (
             <span
               key={id}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-lg font-medium text-emerald-950"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-lg font-medium text-emerald-950"
             >
-              <span className="text-xs font-bold text-emerald-700">{idx + 1}.</span>
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{idx + 1}.</span>
               <FuriganaText text={itemMap.get(id) ?? id} />
             </span>
           ))}
@@ -208,12 +208,12 @@ function renderNonChoiceAnswerSummary(slide: AnalyticsQuestionSlide): React.Reac
     }
     return (
       <div className="space-y-2">
-        <p className="text-sm font-semibold text-emerald-800">Các cặp đúng:</p>
+        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Các cặp đúng:</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {Object.entries(correct.pairs).map(([leftId, rightId]) => (
             <div
               key={leftId}
-              className="flex items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-base text-emerald-950"
+              className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-base text-emerald-950"
             >
               <FuriganaText text={leftMap.get(leftId) ?? leftId} />
               <span className="text-emerald-600 font-bold">→</span>
@@ -338,14 +338,14 @@ export function ClassroomAnalyticsClient({
     <FuriganaProvider enabled={enableFurigana}>
     <div className="space-y-6">
       {/* Block 1: Top Wrong Questions */}
-      <Card className="bg-white border-slate-200">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
+      <Card className="bg-card border-border">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/70 pb-4">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-lg text-slate-900">
+            <CardTitle className="flex items-center gap-2 text-lg text-foreground">
               <AlertTriangle className="h-5 w-5 text-rose-500" />
               Top câu sai nhiều nhất
             </CardTitle>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Tổng hợp từ sổ lỗi sai của {activeStudentCount} học viên đang học trong lớp.
             </p>
           </div>
@@ -355,7 +355,7 @@ export function ClassroomAnalyticsClient({
               aria-label="Lọc theo bài Quiz"
               value={selectedQuizId}
               onChange={(e) => setSelectedQuizId(e.target.value)}
-              className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
+              className="min-h-11 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:border-emerald-500 focus:outline-none"
             >
               <option value="all">Tất cả bài Quiz ({topWrongQuestions.length})</option>
               {quizFilters.map((quiz) => (
@@ -381,15 +381,15 @@ export function ClassroomAnalyticsClient({
         <CardContent className="pt-4">
           {filteredWrong.length === 0 ? (
             <div className="py-10 text-center space-y-1">
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-medium text-foreground/90">
                 Chưa có dữ liệu câu sai nào trong phạm vi lọc này.
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Khi học viên làm bài Quiz và có câu sai, hệ thống sẽ tự động xếp hạng tại đây.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border/70">
               {filteredWrong.map((item, idx) => (
                 <div
                   key={item.questionId}
@@ -399,7 +399,7 @@ export function ClassroomAnalyticsClient({
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant="outline"
-                        className="border-slate-300 bg-slate-50 text-slate-700 font-semibold"
+                        className="border-border bg-muted/50 text-foreground/90 font-semibold"
                       >
                         #{idx + 1}
                       </Badge>
@@ -407,8 +407,8 @@ export function ClassroomAnalyticsClient({
                         className={cn(
                           "font-semibold",
                           item.wrongRatePercent >= 50
-                            ? "bg-rose-100 text-rose-800 border border-rose-200"
-                            : "bg-amber-100 text-amber-800 border border-amber-200"
+                            ? "bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/30"
+                            : "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
                         )}
                       >
                         {item.wrongStudentCount}/{item.activeStudentCount} HV sai (
@@ -416,17 +416,17 @@ export function ClassroomAnalyticsClient({
                       </Badge>
                       <Badge
                         variant="outline"
-                        className="border-slate-200 bg-white text-slate-600"
+                        className="border-border bg-card text-muted-foreground"
                       >
                         {item.assignmentTitle}
                       </Badge>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-muted-foreground/80">
                         {item.totalWrongCount} lượt sai ·{" "}
                         {QUESTION_TYPE_LABELS[item.questionType] ?? item.questionType}
                       </span>
                     </div>
 
-                    <p className="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
+                    <p className="text-sm sm:text-base font-medium text-foreground leading-relaxed">
                       <FuriganaText text={item.prompt} />
                     </p>
                   </div>
@@ -435,7 +435,7 @@ export function ClassroomAnalyticsClient({
                     type="button"
                     variant="outline"
                     onClick={() => openZoomSlides(filteredWrong, idx)}
-                    className="min-h-11 shrink-0 border-slate-300 text-slate-800 hover:bg-slate-50"
+                    className="min-h-11 shrink-0 border-border text-foreground hover:bg-muted/70"
                   >
                     <Presentation className="mr-2 h-4 w-4" />
                     Trình chiếu chữa bài
@@ -448,14 +448,14 @@ export function ClassroomAnalyticsClient({
       </Card>
 
       {/* Block 2: Student "Hỏi Sensei" Bookmarks Queue */}
-      <Card className="bg-white border-slate-200">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
+      <Card className="bg-card border-border">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/70 pb-4">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-lg text-slate-900">
+            <CardTitle className="flex items-center gap-2 text-lg text-foreground">
               <HelpCircle className="h-5 w-5 text-sky-600" />
               Hàng đợi câu &quot;Hỏi Sensei&quot;
             </CardTitle>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Các câu hỏi học viên đánh dấu cần giáo viên giải đáp thêm trên lớp.
             </p>
           </div>
@@ -468,7 +468,7 @@ export function ClassroomAnalyticsClient({
                 "min-h-10 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors",
                 bookmarkFilter === "unresolved"
                   ? "bg-sky-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  : "border border-border bg-card text-foreground/90 hover:bg-muted/70"
               )}
             >
               Chưa giải đáp ({unresolvedCount})
@@ -480,7 +480,7 @@ export function ClassroomAnalyticsClient({
                 "min-h-10 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors",
                 bookmarkFilter === "resolved"
                   ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  : "border border-border bg-card text-foreground/90 hover:bg-muted/70"
               )}
             >
               Đã giải đáp ({resolvedCount})
@@ -492,7 +492,7 @@ export function ClassroomAnalyticsClient({
                 "min-h-10 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors",
                 bookmarkFilter === "all"
                   ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  : "border border-border bg-card text-foreground/90 hover:bg-muted/70"
               )}
             >
               Tất cả ({bookmarks.length})
@@ -503,14 +503,14 @@ export function ClassroomAnalyticsClient({
         <CardContent className="pt-4">
           {filteredBookmarks.length === 0 ? (
             <div className="py-10 text-center space-y-1">
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-medium text-foreground/90">
                 {bookmarkFilter === "unresolved"
                   ? "Tuyệt vời! Hiện không còn câu hỏi nào chưa giải đáp."
                   : "Chưa có câu hỏi nào trong mục này."}
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border/70">
               {filteredBookmarks.map((bm) => (
                 <div
                   key={bm.id}
@@ -518,33 +518,33 @@ export function ClassroomAnalyticsClient({
                 >
                   <div className="space-y-2 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
+                      <span className="text-sm font-semibold text-foreground">
                         {bm.studentName}
                       </span>
                       <Badge
                         variant="outline"
-                        className="border-slate-200 bg-slate-50 text-slate-600"
+                        className="border-border bg-muted/50 text-muted-foreground"
                       >
                         {bm.assignmentTitle}
                       </Badge>
                       {bm.isResolved ? (
-                        <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
                           Đã giải đáp
                         </Badge>
                       ) : (
-                        <Badge className="bg-sky-100 text-sky-800 border border-sky-200">
+                        <Badge className="bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30">
                           Chờ giải đáp
                         </Badge>
                       )}
-                      <span className="text-xs text-slate-400">{bm.createdAtLabel}</span>
+                      <span className="text-xs text-muted-foreground/80">{bm.createdAtLabel}</span>
                     </div>
 
-                    <p className="text-sm sm:text-base text-slate-900 leading-relaxed">
+                    <p className="text-sm sm:text-base text-foreground leading-relaxed">
                       <FuriganaText text={bm.prompt} />
                     </p>
 
                     {bm.noteForTeacher && (
-                      <div className="flex items-start gap-2 rounded-lg border border-sky-100 bg-sky-50/70 px-3 py-2 text-sm text-sky-900">
+                      <div className="flex items-start gap-2 rounded-lg border border-sky-100 bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-300">
                         <MessageSquare className="h-4 w-4 shrink-0 mt-0.5 text-sky-600" />
                         <span>{bm.noteForTeacher}</span>
                       </div>
@@ -557,7 +557,7 @@ export function ClassroomAnalyticsClient({
                         type="button"
                         variant="outline"
                         onClick={() => openZoomSlides([bm.slide!], 0)}
-                        className="min-h-11 border-slate-300 text-slate-700 hover:bg-slate-50"
+                        className="min-h-11 border-border text-foreground/90 hover:bg-muted/70"
                       >
                         <Presentation className="mr-2 h-4 w-4" />
                         Chiếu câu này
@@ -602,10 +602,10 @@ export function ClassroomAnalyticsClient({
           if (!next) setShowAnswer(false);
         }}
       >
-        <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92vh] overflow-y-auto bg-white p-6 sm:p-8">
+        <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92vh] overflow-y-auto bg-card p-6 sm:p-8">
           {currentSlide && (
             <>
-              <DialogHeader className="space-y-3 border-b border-slate-200 pb-4 pr-8">
+              <DialogHeader className="space-y-3 border-b border-border pb-4 pr-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge className="bg-slate-900 text-white text-sm px-3 py-1">
@@ -613,12 +613,12 @@ export function ClassroomAnalyticsClient({
                     </Badge>
                     <Badge
                       variant="outline"
-                      className="border-slate-300 text-slate-700 text-sm"
+                      className="border-border text-foreground/90 text-sm"
                     >
                       {currentSlide.assignmentTitle}
                     </Badge>
                     {currentSlide.wrongStudentCount > 0 && (
-                      <Badge className="bg-rose-100 text-rose-800 border border-rose-200 text-sm">
+                      <Badge className="bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/30 text-sm">
                         {currentSlide.wrongStudentCount}/{currentSlide.activeStudentCount} HV
                         sai ({currentSlide.wrongRatePercent}%)
                       </Badge>
@@ -629,7 +629,7 @@ export function ClassroomAnalyticsClient({
                 <DialogTitle className="sr-only">
                   Trình chiếu chữa bài câu {zoomIndex + 1}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-muted-foreground">
                   Chế độ trình chiếu chia sẻ màn hình Zoom ·{" "}
                   {QUESTION_TYPE_LABELS[currentSlide.questionType] ??
                     currentSlide.questionType}
@@ -641,9 +641,9 @@ export function ClassroomAnalyticsClient({
                 {(currentSlide.groupPassage ||
                   currentSlide.groupAudioUrl ||
                   currentSlide.groupImageUrl) && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3">
                     {currentSlide.groupTitle && (
-                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                         {currentSlide.groupTitle}
                       </p>
                     )}
@@ -655,11 +655,11 @@ export function ClassroomAnalyticsClient({
                       <img
                         src={currentSlide.groupImageUrl}
                         alt={currentSlide.groupTitle || "Hình minh họa"}
-                        className="w-full max-h-60 rounded-lg border border-slate-200 bg-white object-contain"
+                        className="w-full max-h-60 rounded-lg border border-border bg-card object-contain"
                       />
                     )}
                     {currentSlide.groupPassage && (
-                      <div className="rounded-lg border border-slate-200 bg-white p-4 max-h-56 overflow-y-auto leading-[2.45]">
+                      <div className="rounded-lg border border-border bg-card p-4 max-h-56 overflow-y-auto leading-[2.45]">
                         <RichFuriganaMarkdown markdown={currentSlide.groupPassage} />
                       </div>
                     )}
@@ -667,8 +667,8 @@ export function ClassroomAnalyticsClient({
                 )}
 
                 {/* Big Prompt */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-7">
-                  <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-slate-900 leading-relaxed">
+                <div className="rounded-xl border border-border bg-muted/50 p-5 sm:p-7">
+                  <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-foreground leading-relaxed">
                     <FuriganaText text={currentSlide.prompt} />
                   </p>
                 </div>
@@ -685,8 +685,8 @@ export function ClassroomAnalyticsClient({
                           className={cn(
                             "flex items-start gap-3 rounded-xl border-2 p-4 text-lg sm:text-xl transition-colors",
                             showAnswer && isCorrect
-                              ? "border-emerald-500 bg-emerald-50 text-emerald-950"
-                              : "border-slate-200 bg-white text-slate-800"
+                              ? "border-emerald-500 bg-emerald-500/10 text-emerald-950"
+                              : "border-border bg-card text-foreground"
                           )}
                         >
                           <span
@@ -694,7 +694,7 @@ export function ClassroomAnalyticsClient({
                               "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
                               showAnswer && isCorrect
                                 ? "bg-emerald-600 text-white"
-                                : "bg-slate-100 text-slate-700"
+                                : "bg-muted text-foreground/90"
                             )}
                           >
                             {letter}
@@ -719,7 +719,7 @@ export function ClassroomAnalyticsClient({
                       {currentOrderingItems.map((item) => (
                         <span
                           key={item.id}
-                          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-lg font-medium text-slate-800"
+                          className="rounded-lg border border-border bg-card px-4 py-2 text-lg font-medium text-foreground"
                         >
                           <FuriganaText text={item.text} />
                         </span>
@@ -739,9 +739,9 @@ export function ClassroomAnalyticsClient({
                               isRecord(item) && typeof item.text === "string" ? (
                                 <div
                                   key={String(item.id ?? idx)}
-                                  className="rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-lg font-medium text-slate-900"
+                                  className="rounded-xl border-2 border-border bg-card px-4 py-3 text-lg font-medium text-foreground"
                                 >
-                                  <span className="text-slate-400 font-bold mr-2">
+                                  <span className="text-muted-foreground/80 font-bold mr-2">
                                     {idx + 1}.
                                   </span>
                                   <FuriganaText text={item.text} />
@@ -756,7 +756,7 @@ export function ClassroomAnalyticsClient({
                               isRecord(item) && typeof item.text === "string" ? (
                                 <div
                                   key={String(item.id ?? idx)}
-                                  className="rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-lg font-medium text-slate-900"
+                                  className="rounded-xl border-2 border-border bg-muted/50 px-4 py-3 text-lg font-medium text-foreground"
                                 >
                                   <FuriganaText text={item.text} />
                                 </div>
@@ -768,18 +768,18 @@ export function ClassroomAnalyticsClient({
 
                 {/* Reveal Answer & Explanation Panel */}
                 {showAnswer && (
-                  <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/60 p-5 space-y-4">
+                  <div className="rounded-xl border-2 border-emerald-500/30 bg-emerald-500/10 p-5 space-y-4">
                     {renderNonChoiceAnswerSummary(currentSlide)}
 
                     <div className="space-y-1.5">
-                      <p className="text-sm font-semibold text-emerald-900">
+                      <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
                         Giải thích:
                       </p>
-                      <p className="text-base sm:text-lg text-slate-800 leading-relaxed whitespace-pre-line">
+                      <p className="text-base sm:text-lg text-foreground leading-relaxed whitespace-pre-line">
                         {currentSlide.explanation ? (
                           <FuriganaText text={currentSlide.explanation} />
                         ) : (
-                          <span className="italic text-slate-500">
+                          <span className="italic text-muted-foreground">
                             Chưa có giải thích chi tiết cho câu hỏi này.
                           </span>
                         )}
@@ -790,14 +790,14 @@ export function ClassroomAnalyticsClient({
               </div>
 
               {/* Presentation Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border pt-4">
                 <Button
                   type="button"
                   onClick={() => setShowAnswer((prev) => !prev)}
                   className={cn(
                     "min-h-11 text-base px-5",
                     showAnswer
-                      ? "bg-slate-200 text-slate-900 hover:bg-slate-300"
+                      ? "bg-slate-200 text-foreground hover:bg-slate-300"
                       : "bg-emerald-600 text-white hover:bg-emerald-700"
                   )}
                 >

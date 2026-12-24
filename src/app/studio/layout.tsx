@@ -10,6 +10,7 @@ import {
   StudioShell,
   type StudioWorkspaceItem,
 } from "@/components/studio/studio-shell";
+import { SuspendedAccountScreen } from "@/components/shared/suspended-account-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type StudioShellData =
@@ -17,6 +18,7 @@ type StudioShellData =
   | { status: "no_workspace" }
   | {
       status: "ok";
+      userId: string;
       user: {
         email: string;
         fullName: string;
@@ -63,6 +65,7 @@ async function getStudioShellData(): Promise<StudioShellData> {
 
   return {
     status: "ok",
+    userId: user.id,
     user: {
       email: profileRes.data?.email ?? user.email,
       fullName: profileRes.data?.full_name ?? "",
@@ -90,8 +93,25 @@ async function StudioShellLoader({
     redirect("/learn/become-teacher");
   }
 
-  // Đọc quyền Admin trực tiếp (không cache 60s) để hiển thị nút /admin ngay khi được cấp quyền.
-  const adminRes = await liveSupabase.rpc("is_platform_admin");
+  // Đọc quyền Admin & trạng thái tạm khóa trực tiếp (không cache 60s).
+  const [adminRes, suspendRes] = await Promise.all([
+    liveSupabase.rpc("is_platform_admin"),
+    liveSupabase
+      .from("profiles")
+      .select("is_suspended, suspended_reason")
+      .eq("id", data.userId)
+      .maybeSingle(),
+  ]);
+
+  if (!suspendRes.error && suspendRes.data?.is_suspended === true) {
+    return (
+      <SuspendedAccountScreen
+        email={data.user.email}
+        reason={suspendRes.data.suspended_reason}
+      />
+    );
+  }
+
   const isPlatformAdmin = !adminRes.error && adminRes.data === true;
 
   return (
@@ -114,8 +134,8 @@ export default function StudioLayout({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex">
-          <div className="hidden lg:block w-64 border-r border-slate-200 bg-white p-4 space-y-3">
+        <div className="min-h-screen bg-background flex">
+          <div className="hidden lg:block w-64 border-r border-border bg-card p-4 space-y-3">
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-10 w-full rounded-lg" />
             <Skeleton className="h-10 w-full rounded-lg" />

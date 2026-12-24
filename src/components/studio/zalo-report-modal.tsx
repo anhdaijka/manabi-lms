@@ -104,7 +104,7 @@ export function ZaloReportModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-xl bg-white">
+      <DialogContent className="sm:max-w-xl bg-card">
         <DialogHeader>
           <DialogTitle>
             {mode === "personal"
@@ -147,7 +147,7 @@ export function ZaloReportModal({
                     setSelectedAsgId(e.target.value);
                     setEditedText(null);
                   }}
-                  className="flex min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                  className="flex min-h-10 w-full rounded-lg border border-border bg-card px-3 text-sm"
                 >
                   {reminderOptions.map((opt) => (
                     <option key={opt.assignmentId} value={opt.assignmentId}>
@@ -168,7 +168,7 @@ export function ZaloReportModal({
               rows={11}
               value={displayText}
               onChange={(e) => setEditedText(e.target.value)}
-              className="font-sans text-sm leading-relaxed bg-slate-50"
+              className="font-sans text-sm leading-relaxed bg-muted/50"
             />
           </div>
         </div>

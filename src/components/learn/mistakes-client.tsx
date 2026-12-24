@@ -234,10 +234,10 @@ export function MistakesClient({
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Sổ tay lỗi sai thông minh
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Câu sai chỉ thoát khỏi sổ khi làm đúng{" "}
               <strong>2 lần liên tiếp</strong> (lần 2 cách lần 1 ít nhất 30
               phút).
@@ -248,7 +248,7 @@ export function MistakesClient({
               aria-label="Lọc theo lớp học"
               value={selectedClassroom}
               onChange={(e) => setSelectedClassroom(e.target.value)}
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
+              className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm"
             >
               <option value="all">Tất cả lớp</option>
               {classrooms.map((c) => (
@@ -263,14 +263,14 @@ export function MistakesClient({
 
         {/* Active Review Session */}
         {activeItem ? (
-          <Card className="bg-white border-emerald-200 shadow-sm">
-            <CardHeader className="border-b border-slate-100 pb-3">
+          <Card className="bg-card border-emerald-500/30 shadow-sm">
+            <CardHeader className="border-b border-border/70 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                     {sessionLabel} • Câu {sessionIdx + 1}/{sessionQueue.length}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {activeItem.classroom_name} • Đã sai{" "}
                     <strong>{activeItem.wrong_count}</strong> lần • Chuỗi đúng:{" "}
                     <strong>{activeItem.consecutive_correct}/2</strong>
@@ -314,9 +314,9 @@ export function MistakesClient({
               {(activeItem.group_passage ||
                 activeItem.group_audio_url ||
                 activeItem.group_image_url) && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3">
                   {activeItem.group_title && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                       {activeItem.group_title}
                     </p>
                   )}
@@ -328,18 +328,18 @@ export function MistakesClient({
                     <img
                       src={activeItem.group_image_url}
                       alt={activeItem.group_title || "Hình minh họa"}
-                      className="w-full max-h-64 rounded-lg border border-slate-200 bg-white object-contain"
+                      className="w-full max-h-64 rounded-lg border border-border bg-card object-contain"
                     />
                   )}
                   {activeItem.group_passage && (
-                    <div className="rounded-lg border border-slate-200 bg-white p-3.5 max-h-56 overflow-y-auto leading-[2.45]">
+                    <div className="rounded-lg border border-border bg-card p-3.5 max-h-56 overflow-y-auto leading-[2.45]">
                       <RichFuriganaMarkdown markdown={activeItem.group_passage} />
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="text-lg text-slate-900 leading-[2.45]">
+              <div className="text-lg text-foreground leading-[2.45]">
                 <FuriganaText text={activeItem.prompt} />
               </div>
 
@@ -361,8 +361,8 @@ export function MistakesClient({
                         className={cn(
                           "flex items-center gap-3 rounded-xl border p-3.5 text-left min-h-11 leading-[2.3]",
                           answer === opt.id
-                            ? "border-emerald-600 bg-emerald-50"
-                            : "border-slate-200 bg-white hover:bg-slate-50"
+                            ? "border-emerald-600 bg-emerald-500/10"
+                            : "border-border bg-card hover:bg-muted/70"
                         )}
                       >
                         <span
@@ -370,7 +370,7 @@ export function MistakesClient({
                             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                             answer === opt.id
                               ? "bg-emerald-600 text-white"
-                              : "bg-slate-100 text-slate-700"
+                              : "bg-muted text-foreground/90"
                           )}
                         >
                           {String.fromCharCode(65 + idx)}
@@ -408,8 +408,8 @@ export function MistakesClient({
                           className={cn(
                             "flex items-center gap-3 rounded-xl border p-3.5 text-left min-h-11 leading-[2.3]",
                             selected
-                              ? "border-emerald-600 bg-emerald-50"
-                              : "border-slate-200 bg-white hover:bg-slate-50"
+                              ? "border-emerald-600 bg-emerald-500/10"
+                              : "border-border bg-card hover:bg-muted/70"
                           )}
                         >
                           <span
@@ -417,7 +417,7 @@ export function MistakesClient({
                               "flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold",
                               selected
                                 ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-slate-300 bg-white"
+                                : "border-border bg-card"
                             )}
                           >
                             {selected ? "✓" : ""}
@@ -445,9 +445,9 @@ export function MistakesClient({
                         "min-h-12 rounded-xl border font-semibold",
                         answer === item.value
                           ? item.value
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                            : "border-rose-500 bg-rose-50 text-rose-800"
-                          : "border-slate-200 bg-white hover:bg-slate-50"
+                            ? "border-emerald-600 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                            : "border-rose-500 bg-rose-500/10 text-rose-800 dark:text-rose-300"
+                          : "border-border bg-card hover:bg-muted/70"
                       )}
                     >
                       {item.label}
@@ -502,10 +502,10 @@ export function MistakesClient({
                               className={cn(
                                 "min-h-12 rounded-xl border-2 border-dashed px-3 py-2 text-sm flex flex-col items-center justify-center leading-[2.2]",
                                 pickedId
-                                  ? "border-solid border-emerald-500 bg-emerald-50 text-emerald-950"
+                                  ? "border-solid border-emerald-500 bg-emerald-500/10 text-emerald-950"
                                   : isStar
-                                    ? "border-amber-400 bg-amber-50/50 text-amber-700"
-                                    : "border-slate-300 bg-slate-50 text-slate-400"
+                                    ? "border-amber-400 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                    : "border-border bg-muted/50 text-muted-foreground/80"
                               )}
                             >
                               {isStar && !pickedId && (
@@ -536,8 +536,8 @@ export function MistakesClient({
                               className={cn(
                                 "min-h-11 rounded-lg border px-3.5 py-2 text-sm font-medium leading-[2.2]",
                                 used
-                                  ? "border-slate-100 bg-slate-100 text-slate-300"
-                                  : "border-slate-300 bg-white text-slate-800 hover:border-emerald-400"
+                                  ? "border-border/70 bg-muted text-slate-300"
+                                  : "border-border bg-card text-foreground hover:border-emerald-400"
                               )}
                             >
                               <FuriganaText text={item.text} />
@@ -600,10 +600,10 @@ export function MistakesClient({
                                 className={cn(
                                   "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 leading-[2.2]",
                                   isActive
-                                    ? "border-slate-900 bg-slate-50 ring-2 ring-slate-400"
+                                    ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
                                     : style
                                       ? style.cardClass
-                                      : "border-slate-200 bg-white hover:bg-slate-50"
+                                      : "border-border bg-card hover:bg-muted/70"
                                 )}
                               >
                                 <span>
@@ -631,7 +631,7 @@ export function MistakesClient({
                                     setAnswer(unpairMatch(pairs, l.id));
                                     setActiveMatch(null);
                                   }}
-                                  className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                                 >
                                   <X className="h-4 w-4" />
                                 </button>
@@ -677,10 +677,10 @@ export function MistakesClient({
                                 className={cn(
                                   "flex-1 min-h-12 rounded-xl border-2 px-3 py-2 text-left text-sm flex items-center justify-between gap-2 leading-[2.2]",
                                   isActive
-                                    ? "border-slate-900 bg-slate-50 ring-2 ring-slate-400"
+                                    ? "border-slate-900 bg-muted/50 ring-2 ring-slate-400"
                                     : style
                                       ? style.cardClass
-                                      : "border-slate-200 bg-white hover:bg-slate-50"
+                                      : "border-border bg-card hover:bg-muted/70"
                                 )}
                               >
                                 <FuriganaText text={r.text} />
@@ -703,7 +703,7 @@ export function MistakesClient({
                                     setAnswer(unpairMatchByRight(pairs, r.id));
                                     setActiveMatch(null);
                                   }}
-                                  className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  className="inline-flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                                 >
                                   <X className="h-4 w-4" />
                                 </button>
@@ -718,13 +718,13 @@ export function MistakesClient({
 
               {/* Feedback */}
               {feedback ? (
-                <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div className="space-y-3 pt-2 border-t border-border/70">
                   <div
                     className={cn(
                       "rounded-xl border p-4 text-sm space-y-2",
                       feedback.isCorrect
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                        : "border-rose-200 bg-rose-50 text-rose-900"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300"
+                        : "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-300"
                     )}
                   >
                     <p className="font-semibold flex items-center gap-1.5">
@@ -741,14 +741,14 @@ export function MistakesClient({
                       )}
                     </p>
                     {feedback.cooldownSkipped && (
-                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                      <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-md px-2.5 py-1.5">
                         Bạn vừa ôn câu này trong vòng 30 phút nên chưa cộng thêm
                         lượt thứ 2/2. Hãy quay lại sau nhé!
                       </p>
                     )}
                     {readableCorrect && readableCorrect.kind !== "empty" && (
-                      <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-slate-900">
-                        <span className="text-xs font-semibold text-emerald-700">
+                      <div className="rounded-lg border border-emerald-500/30 bg-card px-3 py-2 text-foreground">
+                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                           Đáp án đúng:{" "}
                         </span>
                         {readableCorrect.kind === "text" && (
@@ -773,7 +773,7 @@ export function MistakesClient({
                             {readableCorrect.pairs.map((p) => (
                               <Badge
                                 key={p.leftId}
-                                className="bg-emerald-50 text-emerald-900 border border-emerald-200"
+                                className="bg-emerald-500/10 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30"
                               >
                                 <FuriganaText text={p.leftText} /> →{" "}
                                 <FuriganaText text={p.rightText} />
@@ -784,7 +784,7 @@ export function MistakesClient({
                       </div>
                     )}
                     {feedback.explanation && (
-                      <p className="text-slate-700 leading-[2.2]">
+                      <p className="text-foreground/90 leading-[2.2]">
                         <span className="font-semibold">Giải thích: </span>
                         <FuriganaText text={feedback.explanation} />
                       </p>
@@ -823,17 +823,17 @@ export function MistakesClient({
           <>
             {/* Summary KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card className="bg-white border-rose-200">
+              <Card className="bg-card border-rose-500/30">
                 <CardContent className="p-5 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Câu sai chưa khắc phục
                     </p>
                     <p className="text-3xl font-bold text-rose-600 mt-1">
                       {filteredMistakes.length}
                     </p>
                     {cooldownCount > 0 && (
-                      <p className="text-[11px] text-amber-700 mt-0.5 flex items-center gap-1">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         {cooldownCount} đang chờ cooldown 30p
                       </p>
@@ -842,10 +842,10 @@ export function MistakesClient({
                   <AlertCircle className="h-8 w-8 text-rose-500" />
                 </CardContent>
               </Card>
-              <Card className="bg-white border-emerald-200">
+              <Card className="bg-card border-emerald-500/30">
                 <CardContent className="p-5 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Câu đã làm chủ (Mastered)
                     </p>
                     <p className="text-3xl font-bold text-emerald-600 mt-1">
@@ -855,16 +855,16 @@ export function MistakesClient({
                   <Trophy className="h-8 w-8 text-emerald-500" />
                 </CardContent>
               </Card>
-              <Card className="bg-white border-amber-200">
+              <Card className="bg-card border-amber-500/30">
                 <CardContent className="p-5 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Chuỗi ngày học (Streak)
                     </p>
                     <p className="text-3xl font-bold text-amber-600 mt-1">
                       {currentStreak} ngày
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
                       Kỷ lục: {longestStreak} ngày
                     </p>
                   </div>
@@ -874,13 +874,13 @@ export function MistakesClient({
             </div>
 
             {filteredMistakes.length === 0 ? (
-              <Card className="border-dashed border-slate-300 bg-white">
+              <Card className="border-dashed border-border bg-card">
                 <CardContent className="py-14 text-center space-y-2">
                   <CheckCircle2 className="h-10 w-10 mx-auto text-emerald-500" />
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-foreground">
                     Không có câu lỗi sai nào cần ôn!
                   </p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Khi bạn làm sai câu nào trong bài Quiz (đã mở đáp án), câu đó
                     sẽ tự động được gom vào đây.
                   </p>
@@ -911,7 +911,7 @@ export function MistakesClient({
                     câu sẵn sàng
                   </Button>
                   {cooldownCount > 0 && (
-                    <Badge className="bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 text-xs">
+                    <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 px-3 py-1.5 text-xs">
                       <Clock className="mr-1.5 h-3.5 w-3.5" />
                       {cooldownCount} câu đang chờ cooldown để tính điểm 2/2
                     </Badge>
@@ -919,7 +919,7 @@ export function MistakesClient({
                 </div>
 
                 {/* Weak Topics Map */}
-                <Card className="bg-white border-slate-200">
+                <Card className="bg-card border-border">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">
                       Bản đồ Điểm yếu theo Chủ đề
@@ -945,21 +945,21 @@ export function MistakesClient({
                       return (
                         <div
                           key={topic.tag}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3"
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-4 py-3"
                         >
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-semibold text-sm text-slate-900">
+                              <p className="font-semibold text-sm text-foreground">
                                 {topic.tag}
                               </p>
                               {topicReady === 0 && minCooldown > 0 && (
-                                <Badge className="bg-amber-100 text-amber-800 border border-amber-200 text-[11px]">
+                                <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[11px]">
                                   <Clock className="mr-1 h-3 w-3" />
                                   Chờ ôn lại sau {minCooldown} phút
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-muted-foreground">
                               {topic.activeMistakeCount} câu cần ôn ({topicReady}{" "}
                               sẵn sàng) • Tổng {topic.totalWrongCount} lần sai
                             </p>
@@ -971,7 +971,7 @@ export function MistakesClient({
                             onClick={() =>
                               startSession(topicItems, `Ôn chủ đề: ${topic.tag}`)
                             }
-                            className="min-h-10 bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                            className="min-h-10 bg-card border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15"
                           >
                             Ôn chủ đề này →
                           </Button>

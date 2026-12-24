@@ -282,10 +282,10 @@ export function CoursesClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Thư viện Giáo trình
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Soạn khóa học gốc một lần, nhân bản và dùng chung cho nhiều lớp học.
           </p>
         </div>
@@ -297,7 +297,7 @@ export function CoursesClient({
               variant="outline"
               disabled={isSeedingDemo}
               onClick={() => void handleSeedDemo()}
-              className="min-h-11 bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              className="min-h-11 bg-card border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15"
             >
               {isSeedingDemo ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -326,7 +326,7 @@ export function CoursesClient({
             "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors min-h-10",
             filter === "active"
               ? "bg-indigo-600 text-white"
-              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              : "bg-card border border-border text-muted-foreground hover:bg-muted/70"
           )}
         >
           Đang dùng ({activeCount})
@@ -338,7 +338,7 @@ export function CoursesClient({
             "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors min-h-10",
             filter === "archived"
               ? "bg-slate-700 text-white"
-              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              : "bg-card border border-border text-muted-foreground hover:bg-muted/70"
           )}
         >
           Đã lưu trữ ({archivedCount})
@@ -347,18 +347,18 @@ export function CoursesClient({
 
       {/* Grid or Empty State */}
       {visibleCourses.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white">
+        <Card className="border-dashed border-border bg-card">
           <CardContent className="flex flex-col items-center justify-center py-14 text-center space-y-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600">
               <BookMarked className="h-6 w-6" />
             </span>
             <div className="space-y-1 max-w-md">
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-foreground">
                 {filter === "active"
                   ? "Chưa có khóa học nào trong Workspace"
                   : "Chưa có khóa học nào được lưu trữ"}
               </p>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {filter === "active"
                   ? "Tạo khóa học đầu tiên để bắt đầu xây dựng lộ trình Module, Bài học, Slide và Bài tập."
                   : "Các khóa học đã kết thúc khi lưu trữ sẽ nằm tại đây."}
@@ -371,7 +371,7 @@ export function CoursesClient({
                   variant="outline"
                   disabled={isSeedingDemo}
                   onClick={() => void handleSeedDemo()}
-                  className="min-h-11 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  className="min-h-11 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15"
                 >
                   {isSeedingDemo ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -396,27 +396,27 @@ export function CoursesClient({
           {visibleCourses.map((course) => (
             <Card
               key={course.id}
-              className="border-slate-200 bg-white shadow-xs hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col"
+              className="border-border bg-card shadow-xs hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col"
             >
               <CardHeader className="space-y-2 pb-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge
                       variant="secondary"
-                      className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      className="inline-flex items-center gap-1.5 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                     >
                       <PixelFlag subject={course.subject_type} size="sm" />
                       {SUBJECT_PRESETS[course.subject_type].label}
                     </Badge>
                     {course.level_tag && (
-                      <Badge variant="outline" className="text-slate-600">
+                      <Badge variant="outline" className="text-muted-foreground">
                         {course.level_tag}
                       </Badge>
                     )}
                     {course.settings.enable_furigana && (
                       <Badge
                         variant="outline"
-                        className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                        className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                       >
                         {SUBJECT_PRESETS[course.subject_type].annotationLabel}
                       </Badge>
@@ -430,7 +430,7 @@ export function CoursesClient({
                           <button
                             type="button"
                             aria-label="Tùy chọn khóa học"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-muted hover:text-foreground"
                           />
                         }
                       >
@@ -471,7 +471,7 @@ export function CoursesClient({
                   )}
                 </div>
 
-                <CardTitle className="text-base font-semibold leading-snug text-slate-900">
+                <CardTitle className="text-base font-semibold leading-snug text-foreground">
                   <Link
                     href={`/studio/courses/${course.id}`}
                     className="hover:text-indigo-700 transition-colors"
@@ -487,7 +487,7 @@ export function CoursesClient({
               </CardHeader>
 
               <CardContent className="pt-0 pb-4 flex-1">
-                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <Layers className="h-3.5 w-3.5" />
                     {course.module_count} module
@@ -503,7 +503,7 @@ export function CoursesClient({
                 </div>
               </CardContent>
 
-              <CardFooter className="border-t border-slate-100 pt-3">
+              <CardFooter className="border-t border-border/70 pt-3">
                 <Link
                   href={`/studio/courses/${course.id}`}
                   className={cn(
@@ -521,7 +521,7 @@ export function CoursesClient({
 
       {/* Create / Edit Course Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-card">
           <DialogHeader>
             <DialogTitle>
               {editingCourse ? "Chỉnh sửa khóa học" : "Tạo khóa học mới"}
@@ -552,7 +552,7 @@ export function CoursesClient({
                   onChange={(e) =>
                     handleSubjectChange(e.target.value as SubjectType)
                   }
-                  className="flex min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                  className="flex min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:border-indigo-500 focus:outline-none"
                 >
                   {SUBJECT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -584,13 +584,13 @@ export function CoursesClient({
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+            <div className="rounded-xl border border-border bg-muted/50 p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="text-sm font-medium text-foreground">
                     Bật hỗ trợ {SUBJECT_PRESETS[subjectType].annotationLabel}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Tự động render cú pháp {SUBJECT_PRESETS[subjectType].annotationExample} và nút gạt {SUBJECT_PRESETS[subjectType].annotationShortLabel}.
                   </p>
                 </div>
@@ -601,12 +601,12 @@ export function CoursesClient({
               </div>
 
               {subjectType === "chinese" && enableFurigana && (
-                <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                   <div>
-                    <p className="text-sm font-medium text-slate-800">
+                    <p className="text-sm font-medium text-foreground">
                       Tô màu 4 thanh điệu Pinyin
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       Tự động phân màu Thanh 1–4 giúp học sinh nhớ thanh điệu nhanh.
                     </p>
                   </div>
@@ -617,12 +617,12 @@ export function CoursesClient({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="text-sm font-medium text-foreground">
                     Phát âm trình duyệt (Web Speech TTS)
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Cho phép học sinh bấm trực tiếp từ vựng/Flashcard để nghe đọc.
                   </p>
                 </div>
@@ -638,7 +638,7 @@ export function CoursesClient({
                     id="course-tts-lang"
                     value={ttsLang}
                     onChange={(e) => setTtsLang(e.target.value as TtsLang)}
-                    className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-800"
+                    className="h-9 rounded-md border border-border bg-card px-2.5 text-xs text-foreground"
                   >
                     {ALL_TTS_LANG_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -679,7 +679,7 @@ export function CoursesClient({
           if (!open) setCloneSource(null);
         }}
       >
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-card">
           <DialogHeader>
             <DialogTitle>Nhân bản khóa học</DialogTitle>
             <DialogDescription>

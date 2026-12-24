@@ -118,10 +118,10 @@ export function OnboardingClient({
   return (
     <div className="w-full max-w-3xl space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Chào {userName || "bạn"} 👋
         </h1>
-        <p className="text-slate-600 text-sm sm:text-base">
+        <p className="text-muted-foreground text-sm sm:text-base">
           Chọn cách bạn muốn bắt đầu với ManabiLMS. Bạn luôn có thể dùng cả 2
           vai trò trên cùng một tài khoản.
         </p>
@@ -133,8 +133,8 @@ export function OnboardingClient({
           onClick={() => setSelectedRole("teacher")}
           className={`text-left rounded-xl border-2 p-5 transition-all min-h-[120px] ${
             selectedRole === "teacher"
-              ? "border-indigo-600 bg-indigo-50/50 shadow-sm"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-indigo-600 bg-indigo-500/10 shadow-sm"
+              : "border-border bg-card hover:border-slate-300"
           }`}
         >
           <div className="flex items-start gap-3">
@@ -142,16 +142,16 @@ export function OnboardingClient({
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                 selectedRole === "teacher"
                   ? "bg-indigo-600 text-white"
-                  : "bg-slate-100 text-slate-600"
+                  : "bg-muted text-muted-foreground"
               }`}
             >
               <Presentation className="h-5 w-5" />
             </span>
             <div className="space-y-1">
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-foreground">
                 Tôi là Giáo viên / Gia sư
               </p>
-              <p className="text-xs sm:text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Tạo không gian riêng để soạn giáo trình, quản lý lớp và chấm bài
                 4 kỹ năng.
               </p>
@@ -164,8 +164,8 @@ export function OnboardingClient({
           onClick={() => setSelectedRole("student")}
           className={`text-left rounded-xl border-2 p-5 transition-all min-h-[120px] ${
             selectedRole === "student"
-              ? "border-emerald-600 bg-emerald-50/50 shadow-sm"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-emerald-600 bg-emerald-500/10 shadow-sm"
+              : "border-border bg-card hover:border-slate-300"
           }`}
         >
           <div className="flex items-start gap-3">
@@ -173,14 +173,14 @@ export function OnboardingClient({
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                 selectedRole === "student"
                   ? "bg-emerald-600 text-white"
-                  : "bg-slate-100 text-slate-600"
+                  : "bg-muted text-muted-foreground"
               }`}
             >
               <GraduationCap className="h-5 w-5" />
             </span>
             <div className="space-y-1">
-              <p className="font-semibold text-slate-900">Tôi là Học sinh</p>
-              <p className="text-xs sm:text-sm text-slate-600">
+              <p className="font-semibold text-foreground">Tôi là Học sinh</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Nhập mã lớp do giáo viên gửi để xem lộ trình, làm bài và ôn lỗi
                 sai.
               </p>
@@ -190,9 +190,9 @@ export function OnboardingClient({
       </div>
 
       {selectedRole === "teacher" ? (
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="border-border shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-900">
+            <CardTitle className="text-lg text-foreground">
               Thiết lập Workspace Giáo viên
             </CardTitle>
             <CardDescription>
@@ -262,12 +262,12 @@ export function OnboardingClient({
                         }
                         className={`rounded-lg border p-3 text-left transition-colors min-h-11 ${
                           active
-                            ? "border-indigo-600 bg-indigo-50 text-indigo-900"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-indigo-600 bg-indigo-500/10 text-indigo-900 dark:text-indigo-300"
+                            : "border-border bg-card text-foreground/90 hover:bg-muted/70"
                         }`}
                       >
                         <p className="text-sm font-medium">{option.label}</p>
-                        <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">
+                        <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
                           {option.description}
                         </p>
                       </button>
@@ -276,8 +276,8 @@ export function OnboardingClient({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                <p className="text-xs font-medium text-slate-600">
+              <div className="rounded-lg border border-border bg-muted/50 p-3.5 space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">
                   Nhãn kỹ năng gợi ý tự động tạo cho Workspace:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -285,7 +285,7 @@ export function OnboardingClient({
                     <Badge
                       key={tag}
                       variant="secondary"
-                      className="bg-white border border-slate-200 text-slate-700"
+                      className="bg-card border border-border text-foreground/90"
                     >
                       {tag}
                     </Badge>
@@ -327,9 +327,9 @@ export function OnboardingClient({
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="border-border shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-900">
+            <CardTitle className="text-lg text-foreground">
               Tham gia lớp học bằng Mã mời
             </CardTitle>
             <CardDescription>
@@ -343,7 +343,7 @@ export function OnboardingClient({
               className="flex flex-col sm:flex-row gap-3"
             >
               <div className="relative flex-1">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/80" />
                 <Input
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
@@ -361,14 +361,14 @@ export function OnboardingClient({
               </Button>
             </form>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span className="text-sm text-slate-500">Chưa có mã lớp?</span>
+            <div className="flex items-center justify-between pt-2 border-t border-border/70">
+              <span className="text-sm text-muted-foreground">Chưa có mã lớp?</span>
               <Link
                 href="/learn"
                 className={buttonVariants({
                   variant: "ghost",
                   className:
-                    "min-h-11 text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50",
+                    "min-h-11 text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 hover:bg-emerald-500/15",
                 })}
               >
                 Vào Cổng Học sinh →

@@ -2,8 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RootLoading() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <div className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
+    <div className="min-h-screen bg-muted/50 flex flex-col">
+      <div className="h-16 border-b border-border bg-card px-6 flex items-center justify-between">
         <Skeleton className="h-8 w-36" />
         <Skeleton className="h-9 w-28" />
       </div>

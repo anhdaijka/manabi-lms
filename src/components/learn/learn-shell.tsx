@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeftRight,
-  BookOpen,
+  Gamepad2,
   GraduationCap,
   LogOut,
   Presentation,
@@ -16,6 +16,7 @@ import {
 import { signOutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
+import { PixelLogo } from "@/components/shared/pixel-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -50,6 +51,12 @@ interface LearnShellProps {
 
 const DESKTOP_NAV = [
   { href: "/learn", label: "Lớp học", icon: GraduationCap, exact: true },
+  {
+    href: "/learn/arcade",
+    label: "Góc Game",
+    icon: Gamepad2,
+    exact: false,
+  },
   {
     href: "/learn/mistakes",
     label: "Sổ lỗi sai",
@@ -90,23 +97,21 @@ export function LearnShell({
 
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
-      {/* Desktop & Mobile Topbar */}
-      <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      {/* Desktop & Mobile Topbar (Playful Claymorphism Floating Header) */}
+      <header className="sticky top-0 z-20 px-3 pt-2.5 sm:px-6">
+        <div className="clay-panel mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-5 bg-card/92 backdrop-blur-md">
           <div className="flex items-center gap-6">
             <Link
               href="/learn"
-              className="inline-flex items-center gap-2.5 text-foreground font-semibold tracking-tight"
+              className="inline-flex items-center gap-2.5 text-foreground font-heading font-extrabold tracking-tight whitespace-nowrap shrink-0"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                <BookOpen className="h-5 w-5" />
-              </span>
+              <PixelLogo size={34} />
               <span className="text-base sm:text-lg">
                 Manabi<span className="text-primary">LMS</span>
               </span>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1.5">
               {DESKTOP_NAV.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href, item.exact);
@@ -116,9 +121,9 @@ export function LearnShell({
                     href={item.href}
                     prefetch={true}
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors min-h-10",
+                      "inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-sm font-bold transition-all min-h-10 whitespace-nowrap shrink-0",
                       active
-                        ? "bg-accent text-accent-foreground"
+                        ? "bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
@@ -137,11 +142,11 @@ export function LearnShell({
                 href="/admin"
                 prefetch={true}
                 className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "inline-flex min-h-10 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap shrink-0"
+                  buttonVariants({ variant: "secondary", size: "sm" }),
+                  "inline-flex min-h-10 whitespace-nowrap shrink-0"
                 )}
               >
-                <ShieldCheck className="mr-1.5 h-4 w-4" />
+                <ShieldCheck className="mr-1.5 h-4 w-4 text-primary" />
                 <span>Quản trị</span>
               </Link>
             )}
@@ -151,10 +156,10 @@ export function LearnShell({
                 prefetch={true}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
-                  "hidden sm:inline-flex min-h-10 border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 whitespace-nowrap shrink-0"
+                  "hidden sm:inline-flex min-h-10 whitespace-nowrap shrink-0"
                 )}
               >
-                <Presentation className="mr-1.5 h-4 w-4" />
+                <Presentation className="mr-1.5 h-4 w-4 text-primary" />
                 Teacher Studio
                 <ArrowLeftRight className="ml-1.5 h-3.5 w-3.5 opacity-70" />
               </Link>
@@ -165,7 +170,7 @@ export function LearnShell({
                 render={
                   <button
                     type="button"
-                    className="hidden md:inline-flex items-center gap-2 rounded-full border border-border bg-card p-1 pr-3 hover:bg-muted transition-colors min-h-10"
+                    className="clay-btn-soft hidden md:inline-flex items-center gap-2 rounded-full p-1 pr-3 min-h-10 cursor-pointer"
                   />
                 }
               >
@@ -217,13 +222,13 @@ export function LearnShell({
                 )}
                 {isPlatformAdmin && (
                   <DropdownMenuItem onClick={() => router.push("/admin")}>
-                    <ShieldCheck className="mr-2 h-4 w-4 text-slate-700" />
+                    <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
                     Quản trị hệ thống
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                  className="text-rose-600 dark:text-rose-400 focus:text-rose-600 dark:focus:text-rose-300 focus:bg-rose-500/10"
                   onClick={() => {
                     void signOutAction();
                   }}
@@ -242,12 +247,12 @@ export function LearnShell({
         {children}
       </main>
 
-      {/* Mobile Bottom Tab Bar (3 mục: Lớp học, Sổ lỗi sai, Hồ sơ) */}
+      {/* Mobile Bottom Tab Bar (4 mục: Lớp học, Góc Game, Sổ lỗi sai, Hồ sơ) */}
       <nav
         aria-label="Điều hướng chính học sinh"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-3 h-16">
+        <div className="grid grid-cols-4 h-16">
           <Link
             href="/learn"
             prefetch={true}
@@ -260,6 +265,20 @@ export function LearnShell({
           >
             <GraduationCap className="h-5 w-5" />
             <span>Lớp học</span>
+          </Link>
+
+          <Link
+            href="/learn/arcade"
+            prefetch={true}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 text-[11px] font-medium min-h-11",
+              isActive("/learn/arcade", false)
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Gamepad2 className="h-5 w-5" />
+            <span>Góc Game</span>
           </Link>
 
           <Link
@@ -299,15 +318,15 @@ export function LearnShell({
                       src={user.avatarUrl ?? undefined}
                       alt={user.fullName}
                     />
-                    <AvatarFallback className="bg-emerald-100 text-emerald-700 font-semibold">
+                    <AvatarFallback className="bg-accent text-accent-foreground font-semibold">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">
+                    <p className="truncate font-semibold text-foreground">
                       {user.fullName || "Học viên"}
                     </p>
-                    <p className="truncate text-sm text-slate-500">
+                    <p className="truncate text-sm text-muted-foreground">
                       {user.email}
                     </p>
                   </div>
@@ -321,11 +340,11 @@ export function LearnShell({
                     prefetch={true}
                     onClick={() => setProfileOpen(false)}
                     className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "w-full justify-start min-h-11 border-indigo-200 bg-indigo-50/50 text-indigo-700"
+                      buttonVariants({ variant: "secondary" }),
+                      "w-full justify-start min-h-11"
                     )}
                   >
-                    <Presentation className="mr-2 h-4 w-4" />
+                    <Presentation className="mr-2 h-4 w-4 text-primary" />
                     Chuyển sang Teacher Studio
                   </Link>
                 ) : (
@@ -338,11 +357,11 @@ export function LearnShell({
                     )}
                   >
                     <span className="inline-flex items-center">
-                      <Presentation className="mr-2 h-4 w-4 text-indigo-600" />
+                      <Presentation className="mr-2 h-4 w-4 text-primary" />
                       Đăng ký làm Giáo viên
                     </span>
                     {hasPendingTeacherRequest && (
-                      <span className="text-xs font-medium text-amber-600">
+                      <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
                         Chờ duyệt
                       </span>
                     )}
@@ -358,7 +377,7 @@ export function LearnShell({
                       "w-full justify-start min-h-11"
                     )}
                   >
-                    <ShieldCheck className="mr-2 h-4 w-4 text-slate-700" />
+                    <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
                     Quản trị hệ thống
                   </Link>
                 )}
@@ -366,8 +385,8 @@ export function LearnShell({
                 <form action={signOutAction}>
                   <Button
                     type="submit"
-                    variant="outline"
-                    className="w-full justify-start min-h-11 text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                    variant="destructive"
+                    className="w-full justify-start min-h-11"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
                     Đăng xuất

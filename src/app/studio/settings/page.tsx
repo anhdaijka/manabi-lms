@@ -102,10 +102,10 @@ async function StudioSettingsLoader() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Cài đặt Workspace
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Cập nhật thông tin giáo viên, môn học mặc định và danh sách nhãn kỹ năng gợi ý.
         </p>
       </div>

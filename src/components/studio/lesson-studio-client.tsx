@@ -191,7 +191,7 @@ export function LessonStudioClient({
               {skillTag && (
                 <Badge
                   variant="secondary"
-                  className="bg-indigo-50 text-indigo-700 border border-indigo-200"
+                  className="bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                 >
                   {skillTag}
                 </Badge>
@@ -203,7 +203,7 @@ export function LessonStudioClient({
             type="button"
             variant="outline"
             onClick={() => setPreviewMode(true)}
-            className="min-h-11 bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50 shrink-0"
+            className="min-h-11 bg-card border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 shrink-0"
           >
             <Eye className="mr-2 h-4 w-4" />
             Xem trước như học sinh
@@ -213,7 +213,7 @@ export function LessonStudioClient({
         {canEdit && (
           <form
             onSubmit={handleSaveMeta}
-            className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs"
+            className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs"
           >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-6 space-y-1">
@@ -236,7 +236,7 @@ export function LessonStudioClient({
                   id="lesson-tag"
                   value={skillTag}
                   onChange={(e) => setSkillTag(e.target.value)}
-                  className="flex min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                  className="flex min-h-10 w-full rounded-lg border border-border bg-card px-2.5 text-sm"
                 >
                   <option value="">Không gắn nhãn</option>
                   {skillTags.map((tag) => (

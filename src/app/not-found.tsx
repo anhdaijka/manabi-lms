@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 export default function NotFoundPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <Card className="w-full max-w-lg border-slate-200 bg-white shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
+      <Card className="w-full max-w-lg border-border bg-card shadow-sm">
         <CardContent className="p-8 text-center space-y-5">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
             <BookOpen className="h-6 w-6" />
@@ -16,10 +16,10 @@ export default function NotFoundPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
               Lỗi 404
             </p>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold text-foreground">
               Không tìm thấy trang này
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Đường dẫn có thể đã thay đổi, bạn chưa được cấp quyền truy cập,
               hoặc bài học đang tạm khóa.
             </p>

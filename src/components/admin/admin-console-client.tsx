@@ -1,30 +1,37 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   AlertTriangle,
+  Ban,
+  BookOpen,
+  Building2,
   Check,
   CheckCircle2,
   Copy,
-  Headphones,
+  GraduationCap,
   KeyRound,
-  Loader2,
-  PauseCircle,
-  PlayCircle,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Menu,
+  Music,
   Plus,
+  Presentation,
   Search,
+  Shield,
+  ShieldCheck,
   Trash2,
+  Unlock,
   UserCheck,
+  Users,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SUBJECT_PRESETS } from "@/lib/constants/subjects";
-import { STUDY_AUDIO_MOOD_TAGS } from "@/lib/parsers/audio-embed-url";
-import type {
-  StudyAudioProvider,
-  SubjectType,
-} from "@/lib/schemas/contracts";
+import { signOutAction } from "@/lib/actions/auth";
 import {
   approveTeacherRequestAction,
   createTeacherInviteCodeAction,
@@ -36,12 +43,26 @@ import {
   deleteStudyAudioPresetAction,
   toggleStudyAudioPresetAction,
 } from "@/lib/actions/study-audio";
-import { useStudyAtmosphere } from "@/components/atmosphere/study-atmosphere-provider";
+import {
+  adminSetClassroomActiveAction,
+  adminSetUserRoleAction,
+  adminSetUserSuspendedAction,
+} from "@/lib/actions/admin-management";
+import { MASCOT_MAP, type MascotId } from "@/lib/constants/mascots";
+import type { SubjectType } from "@/lib/schemas/contracts";
+import { PixelLogo } from "@/components/shared/pixel-logo";
 import { PixelFlag } from "@/components/shared/pixel-flag";
-import { Button } from "@/components/ui/button";
+import { ThemeQuickToggle } from "@/components/atmosphere/theme-quick-toggle";
+import {
+  AdminAnalyticsCharts,
+  type DailyGrowthPoint,
+  type LanguageDistributionPoint,
+} from "@/components/admin/admin-analytics-charts";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +71,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 export interface AdminTeacherRequestItem {
@@ -59,7 +87,7 @@ export interface AdminTeacherRequestItem {
   applicant_email: string;
   workspace_name: string;
   workspace_slug: string;
-  default_subject: SubjectType;
+  default_subject: string;
   bio: string | null;
   status: "pending" | "approved" | "rejected";
   admin_note: string | null;
@@ -81,7 +109,7 @@ export interface AdminInviteCodeItem {
 export interface AdminStudyAudioItem {
   id: string;
   title: string;
-  provider: StudyAudioProvider;
+  provider: "youtube" | "spotify" | "soundcloud";
   source_url: string;
   embed_url: string;
   mood_tag: string;
@@ -90,23 +118,125 @@ export interface AdminStudyAudioItem {
   created_at: string;
 }
 
+export interface AdminUserItem {
+  id: string;
+  email: string;
+  full_name: string;
+  is_platform_admin: boolean;
+  is_suspended: boolean;
+  suspended_reason: string | null;
+  has_workspace: boolean;
+  xp_total: number;
+  selected_pet_id: string;
+  created_at: string;
+}
+
+export interface AdminWorkspaceItem {
+  id: string;
+  name: string;
+  slug: string;
+  default_subject: SubjectType;
+  owner_name: string;
+  owner_email: string;
+  course_count: number;
+  created_at: string;
+}
+
+export interface AdminCourseItem {
+  id: string;
+  title: string;
+  subject_type: SubjectType;
+  workspace_name: string;
+  classroom_count: number;
+  created_at: string;
+}
+
+export interface AdminClassroomItem {
+  id: string;
+  name: string;
+  invite_code: string;
+  course_title: string;
+  workspace_name: string;
+  subject_type: SubjectType;
+  is_active: boolean;
+  student_count: number;
+  created_at: string;
+}
+
+export interface AdminAuditLogItem {
+  id: string;
+  actor_name: string;
+  actor_email: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  summary: string;
+  created_at: string;
+}
+
 interface AdminConsoleClientProps {
+  currentAdminId: string;
+  currentAdminLabel: string;
+  hasWorkspace: boolean;
   requests: AdminTeacherRequestItem[];
   inviteCodes: AdminInviteCodeItem[];
   audioPresets: AdminStudyAudioItem[];
-  audioMigrationMissing?: boolean;
+  audioMigrationMissing: boolean;
+  users: AdminUserItem[];
+  workspaces: AdminWorkspaceItem[];
+  courses: AdminCourseItem[];
+  classrooms: AdminClassroomItem[];
+  auditLogs: AdminAuditLogItem[];
+  totalSubmissions: number;
+  growthSeries: DailyGrowthPoint[];
+  languageDistribution: LanguageDistributionPoint[];
+  migration012Missing: boolean;
 }
 
-type ActiveTab = "requests" | "invites" | "audio";
-type RequestFilter = "pending" | "approved" | "rejected" | "all";
+type AdminSectionId =
+  | "overview"
+  | "users"
+  | "academics"
+  | "teachers"
+  | "audio"
+  | "audit";
 
-const PROVIDER_LABELS: Record<StudyAudioProvider, string> = {
-  youtube: "YouTube",
-  spotify: "Spotify",
-  soundcloud: "SoundCloud",
+const SUBJECT_LABELS: Record<string, string> = {
+  japanese: "Tiếng Nhật",
+  english: "Tiếng Anh",
+  chinese: "Tiếng Trung",
+  korean: "Tiếng Hàn",
+  general: "Tổng quát",
 };
 
-function formatDateTime(iso: string | null): string {
+const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
+  grant_admin: {
+    label: "Cấp quyền Admin",
+    tone: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+  },
+  revoke_admin: {
+    label: "Gỡ quyền Admin",
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  },
+  suspend_user: {
+    label: "Khóa tài khoản",
+    tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  },
+  unsuspend_user: {
+    label: "Mở khóa tài khoản",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  activate_classroom: {
+    label: "Mở lớp học",
+    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  deactivate_classroom: {
+    label: "Đóng lớp học",
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  },
+};
+
+function formatDate(iso: string | null): string {
   if (!iso) return "—";
   try {
     return new Intl.DateTimeFormat("vi-VN", {
@@ -121,213 +251,308 @@ function formatDateTime(iso: string | null): string {
   }
 }
 
-function getInviteCodeStatus(item: AdminInviteCodeItem): {
-  label: string;
-  tone: string;
-  usable: boolean;
-} {
-  if (!item.is_active) {
-    return { label: "Đã tắt", tone: "text-slate-500", usable: false };
-  }
-  if (item.used_count >= item.max_uses) {
-    return { label: "Hết lượt", tone: "text-slate-500", usable: false };
-  }
-  if (item.expires_at && new Date(item.expires_at).getTime() <= Date.now()) {
-    return { label: "Hết hạn", tone: "text-amber-700", usable: false };
-  }
-  return { label: "Đang mở", tone: "text-emerald-700", usable: true };
-}
-
 export function AdminConsoleClient({
+  currentAdminId,
+  currentAdminLabel,
+  hasWorkspace,
   requests,
   inviteCodes,
   audioPresets,
-  audioMigrationMissing = false,
+  audioMigrationMissing,
+  users,
+  workspaces,
+  courses,
+  classrooms,
+  auditLogs,
+  totalSubmissions,
+  growthSeries,
+  languageDistribution,
+  migration012Missing,
 }: AdminConsoleClientProps) {
   const router = useRouter();
-  const { refreshAudioPresets } = useStudyAtmosphere();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("requests");
-  const [requestFilter, setRequestFilter] = useState<RequestFilter>("pending");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const [activeSection, setActiveSection] = useState<AdminSectionId>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Users search & filter
+  const [userSearch, setUserSearch] = useState("");
+  const [userRoleFilter, setUserRoleFilter] = useState<
+    "all" | "admin" | "teacher" | "student" | "suspended"
+  >("all");
+  const [suspendDialogUser, setSuspendDialogUser] =
+    useState<AdminUserItem | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+
+  // Academics sub-tab
+  const [academicTab, setAcademicTab] = useState<
+    "workspaces" | "courses" | "classrooms"
+  >("classrooms");
+  const [academicSearch, setAcademicSearch] = useState("");
+
+  // Teachers requests & invite codes
+  const [reviewingReq, setReviewingReq] = useState<{
+    req: AdminTeacherRequestItem;
+    action: "approve" | "reject";
+  } | null>(null);
+  const [adminNote, setAdminNote] = useState("");
+  const [newCode, setNewCode] = useState("");
+  const [newNote, setNewNote] = useState("");
+  const [newMaxUses, setNewMaxUses] = useState("5");
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isCreatingCode, startCreateCode] = useTransition();
 
-  // Reject dialog state
-  const [rejectTarget, setRejectTarget] =
-    useState<AdminTeacherRequestItem | null>(null);
-  const [rejectNote, setRejectNote] = useState("");
-  const [isRejecting, startReject] = useTransition();
-
-  // Create invite code form state
-  const [customCode, setCustomCode] = useState("");
-  const [codeNote, setCodeNote] = useState("");
-  const [maxUses, setMaxUses] = useState("1");
-  const [expiresAt, setExpiresAt] = useState("");
-
-  // Study audio preset form + delete confirmation state
+  // Audio presets form
   const [audioTitle, setAudioTitle] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
-  const [audioMoodTag, setAudioMoodTag] = useState<string>(
-    STUDY_AUDIO_MOOD_TAGS[0]
+  const [audioMood, setAudioMood] = useState("Lofi Chill");
+
+  const pendingReqCount = useMemo(
+    () => requests.filter((r) => r.status === "pending").length,
+    [requests]
   );
-  const [audioSortOrder, setAudioSortOrder] = useState("0");
-  const [isCreatingAudio, startCreateAudio] = useTransition();
-  const [deleteAudioTarget, setDeleteAudioTarget] =
-    useState<AdminStudyAudioItem | null>(null);
-  const [isDeletingAudio, startDeleteAudio] = useTransition();
 
-  const counts = useMemo(() => {
-    const pending = requests.filter((r) => r.status === "pending").length;
-    const approved = requests.filter((r) => r.status === "approved").length;
-    const rejected = requests.filter((r) => r.status === "rejected").length;
-    const activeCodes = inviteCodes.filter(
-      (c) => getInviteCodeStatus(c).usable
-    ).length;
-    const activeAudio = audioPresets.filter((a) => a.is_active).length;
-    return { pending, approved, rejected, activeCodes, activeAudio };
-  }, [requests, inviteCodes, audioPresets]);
+  const activeClassroomCount = useMemo(
+    () => classrooms.filter((c) => c.is_active).length,
+    [classrooms]
+  );
 
-  const filteredRequests = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return requests.filter((item) => {
-      if (requestFilter !== "all" && item.status !== requestFilter) {
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (userRoleFilter === "admin" && !u.is_platform_admin) return false;
+      if (userRoleFilter === "teacher" && !u.has_workspace) return false;
+      if (
+        userRoleFilter === "student" &&
+        (u.is_platform_admin || u.has_workspace)
+      ) {
         return false;
       }
+      if (userRoleFilter === "suspended" && !u.is_suspended) return false;
       if (!q) return true;
       return (
-        item.applicant_name.toLowerCase().includes(q) ||
-        item.applicant_email.toLowerCase().includes(q) ||
-        item.workspace_name.toLowerCase().includes(q) ||
-        item.workspace_slug.toLowerCase().includes(q)
+        u.full_name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
       );
     });
-  }, [requests, requestFilter, searchQuery]);
+  }, [users, userSearch, userRoleFilter]);
 
-  async function handleApprove(item: AdminTeacherRequestItem) {
-    setBusyId(item.id);
-    try {
-      const res = await approveTeacherRequestAction({ requestId: item.id });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(
-        `Đã duyệt ${item.applicant_name} và tạo Workspace "${item.workspace_name}".`
-      );
-      router.refresh();
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const filteredWorkspaces = useMemo(() => {
+    const q = academicSearch.trim().toLowerCase();
+    if (!q) return workspaces;
+    return workspaces.filter(
+      (w) =>
+        w.name.toLowerCase().includes(q) ||
+        w.slug.toLowerCase().includes(q) ||
+        w.owner_name.toLowerCase().includes(q)
+    );
+  }, [workspaces, academicSearch]);
 
-  function handleConfirmReject(e: React.FormEvent) {
-    e.preventDefault();
-    if (!rejectTarget) return;
-    const target = rejectTarget;
+  const filteredCourses = useMemo(() => {
+    const q = academicSearch.trim().toLowerCase();
+    if (!q) return courses;
+    return courses.filter(
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.workspace_name.toLowerCase().includes(q)
+    );
+  }, [courses, academicSearch]);
 
-    startReject(async () => {
-      const res = await rejectTeacherRequestAction({
-        requestId: target.id,
-        adminNote: rejectNote,
+  const filteredClassrooms = useMemo(() => {
+    const q = academicSearch.trim().toLowerCase();
+    if (!q) return classrooms;
+    return classrooms.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.invite_code.toLowerCase().includes(q) ||
+        c.course_title.toLowerCase().includes(q) ||
+        c.workspace_name.toLowerCase().includes(q)
+    );
+  }, [classrooms, academicSearch]);
+
+  const NAV_ITEMS: {
+    id: AdminSectionId;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }[] = [
+    { id: "overview", label: "Tổng quan & Biểu đồ", icon: LayoutDashboard },
+    { id: "users", label: "Người dùng & Phân quyền", icon: Users },
+    { id: "academics", label: "Workspace · Khóa · Lớp", icon: Building2 },
+    {
+      id: "teachers",
+      label: "Duyệt Giáo viên & Mã mời",
+      icon: KeyRound,
+      badge: pendingReqCount > 0 ? pendingReqCount : undefined,
+    },
+    { id: "audio", label: "Kênh Âm thanh Học tập", icon: Music },
+    { id: "audit", label: "Nhật ký Hệ thống", icon: Activity },
+  ];
+
+  const activeNavMeta =
+    NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
+
+  function handleToggleAdmin(user: AdminUserItem) {
+    startTransition(async () => {
+      const res = await adminSetUserRoleAction({
+        targetUserId: user.id,
+        isAdmin: !user.is_platform_admin,
       });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      toast.success(`Đã từ chối đơn đăng ký của ${target.applicant_name}.`);
-      setRejectTarget(null);
-      setRejectNote("");
+      toast.success(
+        !user.is_platform_admin
+          ? `Đã cấp quyền Admin cho ${user.full_name || user.email}`
+          : `Đã gỡ quyền Admin khỏi ${user.full_name || user.email}`
+      );
+      router.refresh();
+    });
+  }
+
+  function handleConfirmSuspend() {
+    if (!suspendDialogUser) return;
+    const target = suspendDialogUser;
+    const willSuspend = !target.is_suspended;
+    startTransition(async () => {
+      const res = await adminSetUserSuspendedAction({
+        targetUserId: target.id,
+        isSuspended: willSuspend,
+        reason: willSuspend ? suspendReason.trim() || undefined : undefined,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(
+        willSuspend
+          ? `Đã khóa tài khoản ${target.full_name || target.email}`
+          : `Đã mở khóa tài khoản ${target.full_name || target.email}`
+      );
+      setSuspendDialogUser(null);
+      setSuspendReason("");
+      router.refresh();
+    });
+  }
+
+  function handleToggleClassroom(cls: AdminClassroomItem) {
+    startTransition(async () => {
+      const res = await adminSetClassroomActiveAction({
+        classroomId: cls.id,
+        isActive: !cls.is_active,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(
+        !cls.is_active
+          ? `Đã mở hoạt động lớp "${cls.name}"`
+          : `Đã tạm đóng lớp "${cls.name}"`
+      );
+      router.refresh();
+    });
+  }
+
+  function handleReviewSubmit() {
+    if (!reviewingReq) return;
+    const { req, action } = reviewingReq;
+    startTransition(async () => {
+      const res =
+        action === "approve"
+          ? await approveTeacherRequestAction({
+              requestId: req.id,
+              adminNote: adminNote.trim() || undefined,
+            })
+          : await rejectTeacherRequestAction({
+              requestId: req.id,
+              adminNote: adminNote.trim() || undefined,
+            });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(
+        action === "approve"
+          ? `Đã phê duyệt đơn Giáo viên cho ${req.applicant_name}!`
+          : `Đã từ chối đơn đăng ký của ${req.applicant_name}.`
+      );
+      setReviewingReq(null);
+      setAdminNote("");
       router.refresh();
     });
   }
 
   function handleCreateCode(e: React.FormEvent) {
     e.preventDefault();
-    startCreateCode(async () => {
+    startTransition(async () => {
       const res = await createTeacherInviteCodeAction({
-        code: customCode,
-        note: codeNote,
-        max_uses: Number(maxUses) || 1,
-        expires_at: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+        code: newCode.trim() || undefined,
+        note: newNote.trim() || undefined,
+        max_uses: Number(newMaxUses) || 1,
       });
-
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-
-      toast.success(`Đã tạo mã mời ${res.data.code}.`);
-      setCustomCode("");
-      setCodeNote("");
-      setMaxUses("1");
-      setExpiresAt("");
+      toast.success(`Đã tạo mã mời Giáo viên: ${res.data.code}`);
+      setNewCode("");
+      setNewNote("");
+      setNewMaxUses("5");
       router.refresh();
     });
   }
 
-  async function handleToggleCode(item: AdminInviteCodeItem) {
-    setBusyId(item.id);
-    try {
+  function handleToggleInvite(code: AdminInviteCodeItem) {
+    startTransition(async () => {
       const res = await toggleTeacherInviteCodeAction({
-        id: item.id,
-        isActive: !item.is_active,
+        id: code.id,
+        isActive: !code.is_active,
       });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
       toast.success(
-        item.is_active
-          ? `Đã tạm tắt mã ${item.code}.`
-          : `Đã kích hoạt lại mã ${item.code}.`
+        !code.is_active ? "Đã kích hoạt lại mã mời." : "Đã tắt mã mời."
       );
-      router.refresh();
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleCopyCode(item: AdminInviteCodeItem) {
-    try {
-      await navigator.clipboard.writeText(item.code);
-      setCopiedId(item.id);
-      toast.success(`Đã sao chép mã ${item.code}`);
-      setTimeout(() => {
-        setCopiedId((current) => (current === item.id ? null : current));
-      }, 2000);
-    } catch {
-      toast.error("Không thể sao chép tự động. Vui lòng chọn và copy thủ công.");
-    }
-  }
-
-  function handleCreateAudio(e: React.FormEvent) {
-    e.preventDefault();
-    startCreateAudio(async () => {
-      const res = await createStudyAudioPresetAction({
-        title: audioTitle,
-        source_url: audioUrl,
-        mood_tag: audioMoodTag,
-        sort_order: Number(audioSortOrder) || 0,
-      });
-
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-
-      toast.success(`Đã thêm kênh nhạc "${audioTitle.trim()}".`);
-      setAudioTitle("");
-      setAudioUrl("");
-      setAudioSortOrder("0");
-      void refreshAudioPresets();
       router.refresh();
     });
   }
 
-  async function handleToggleAudio(item: AdminStudyAudioItem) {
-    setBusyId(item.id);
-    try {
+  function handleCopyCode(id: string, text: string) {
+    void navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast.success(`Đã sao chép mã ${text}`);
+    window.setTimeout(() => setCopiedId(null), 1800);
+  }
+
+  function handleAddAudio(e: React.FormEvent) {
+    e.preventDefault();
+    if (!audioTitle.trim() || !audioUrl.trim()) {
+      toast.error("Vui lòng nhập tên kênh nhạc và đường dẫn nhúng.");
+      return;
+    }
+    startTransition(async () => {
+      const res = await createStudyAudioPresetAction({
+        title: audioTitle.trim(),
+        source_url: audioUrl.trim(),
+        mood_tag: audioMood.trim() || "Lofi Chill",
+        sort_order: audioPresets.length,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Đã thêm kênh nhạc nền học tập!");
+      setAudioTitle("");
+      setAudioUrl("");
+      router.refresh();
+    });
+  }
+
+  function handleToggleAudio(item: AdminStudyAudioItem) {
+    startTransition(async () => {
       const res = await toggleStudyAudioPresetAction({
         id: item.id,
         isActive: !item.is_active,
@@ -337,853 +562,1436 @@ export function AdminConsoleClient({
         return;
       }
       toast.success(
-        item.is_active
-          ? `Đã ẩn kênh "${item.title}".`
-          : `Đã bật lại kênh "${item.title}".`
+        !item.is_active ? "Đã bật hiển thị kênh nhạc." : "Đã ẩn kênh nhạc."
       );
-      void refreshAudioPresets();
-      router.refresh();
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  function handleConfirmDeleteAudio() {
-    if (!deleteAudioTarget) return;
-    const target = deleteAudioTarget;
-    startDeleteAudio(async () => {
-      const res = await deleteStudyAudioPresetAction({ id: target.id });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`Đã xóa kênh "${target.title}".`);
-      setDeleteAudioTarget(null);
-      void refreshAudioPresets();
       router.refresh();
     });
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Quản trị nền tảng ManabiLMS
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Xét duyệt đơn mở Teacher Studio, phát hành mã mời Giáo viên và quản lý
-            kho nhạc nền học tập toàn hệ thống.
-          </p>
-        </div>
-      </div>
+  function handleDeleteAudio(item: AdminStudyAudioItem) {
+    startTransition(async () => {
+      const res = await deleteStudyAudioPresetAction({ id: item.id });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`Đã xóa kênh "${item.title}".`);
+      router.refresh();
+    });
+  }
 
-      {/* KPI Strip — single elevation, tabular numbers */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
-          <p className="text-xs font-medium text-muted-foreground">Đơn chờ duyệt</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
-            {counts.pending}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Tự tạo 1 Workspace ngay khi duyệt
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
-          <p className="text-xs font-medium text-muted-foreground">Giáo viên đã duyệt</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
-            {counts.approved}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {counts.rejected} đơn đã từ chối
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
-          <p className="text-xs font-medium text-muted-foreground">Mã mời đang mở</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
-            {counts.activeCodes}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Tổng cộng {inviteCodes.length} mã đã phát hành
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-4">
-          <p className="text-xs font-medium text-muted-foreground">Kênh nhạc học tập</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
-            {counts.activeAudio}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Tổng cộng {audioPresets.length} kênh đã cấu hình
-          </p>
-        </div>
-      </div>
-
-      {/* Primary tab bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-        <div role="tablist" className="flex items-center gap-6 overflow-x-auto">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "requests"}
-            onClick={() => setActiveTab("requests")}
-            className={cn(
-              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
-              activeTab === "requests"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <UserCheck className="h-4 w-4" />
-            Đơn đăng ký Giáo viên
-            <span className="tabular-nums text-xs opacity-70">
-              ({counts.pending})
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "invites"}
-            onClick={() => setActiveTab("invites")}
-            className={cn(
-              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
-              activeTab === "invites"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <KeyRound className="h-4 w-4" />
-            Mã mời Giáo viên
-            <span className="tabular-nums text-xs opacity-70">
-              ({inviteCodes.length})
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "audio"}
-            onClick={() => setActiveTab("audio")}
-            className={cn(
-              "inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap",
-              activeTab === "audio"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Headphones className="h-4 w-4" />
-            Âm thanh học tập
-            <span className="tabular-nums text-xs opacity-70">
-              ({audioPresets.length})
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* TAB 1: TEACHER REQUESTS */}
-      {activeTab === "requests" && (
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 self-start">
-              {(
-                [
-                  { id: "pending", label: "Chờ duyệt", count: counts.pending },
-                  { id: "approved", label: "Đã duyệt", count: counts.approved },
-                  { id: "rejected", label: "Từ chối", count: counts.rejected },
-                  { id: "all", label: "Tất cả", count: requests.length },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setRequestFilter(tab.id)}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors tabular-nums",
-                    requestFilter === tab.id
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  {tab.label} ({tab.count})
-                </button>
-              ))}
-            </div>
-
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo tên, email hoặc slug..."
-                className="h-9 bg-white pl-9 text-sm"
-              />
-            </div>
+  function renderSidebarBody(onSelect?: () => void) {
+    return (
+      <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+        {/* Brand */}
+        <div className="flex items-center gap-3 border-b border-(--clay-border-tint) px-4 py-4">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent border-2 border-primary/25 shadow-(--clay-shadow-sm)">
+            <PixelLogo size={24} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold tracking-tight text-foreground">
+              Manabi<span className="text-primary">Admin</span>
+            </p>
+            <p className="truncate text-[11px] font-medium text-muted-foreground">
+              Trung tâm Điều hành
+            </p>
           </div>
+        </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            {filteredRequests.length === 0 ? (
-              <div className="px-6 py-12 text-center text-sm text-slate-500">
-                Không có đơn đăng ký nào phù hợp với bộ lọc hiện tại.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {filteredRequests.map((item) => {
-                  const isItemBusy = busyId === item.id;
-                  const subjectLabel =
-                    SUBJECT_PRESETS[item.default_subject]?.label ??
-                    item.default_subject;
+        {/* Navigation Modules */}
+        <nav className="flex-1 space-y-1.5 p-3 overflow-y-auto">
+          <p className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Quản trị Hệ thống
+          </p>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveSection(item.id);
+                  onSelect?.();
+                }}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all min-h-11",
+                  active
+                    ? "bg-primary text-primary-foreground shadow-(--clay-shadow-primary)"
+                    : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                )}
+              >
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums",
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5"
-                    >
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-semibold text-slate-900">
-                            {item.applicant_name}
-                          </span>
-                          <span className="text-slate-300" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="text-sm text-slate-500">
-                            {item.applicant_email}
-                          </span>
-                          <span className="text-slate-300" aria-hidden="true">
-                            ·
-                          </span>
-                          <span
-                            className={cn(
-                              "text-xs font-medium",
-                              item.status === "pending" && "text-amber-700",
-                              item.status === "approved" && "text-emerald-700",
-                              item.status === "rejected" && "text-rose-700"
-                            )}
-                          >
-                            {item.status === "pending"
-                              ? "Chờ duyệt"
-                              : item.status === "approved"
-                                ? "Đã duyệt"
-                                : "Đã từ chối"}
-                          </span>
-                        </div>
-
-                        <p className="text-sm text-slate-700">
-                          Workspace:{" "}
-                          <span className="font-medium text-slate-900">
-                            {item.workspace_name}
-                          </span>{" "}
-                          <span className="font-mono text-xs text-slate-500">
-                            /{item.workspace_slug}
-                          </span>
-                          <span className="mx-2 text-slate-300" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-muted-foreground align-middle">
-                            <PixelFlag subject={item.default_subject} size="sm" />
-                            <span>{subjectLabel}</span>
-                          </span>
-                          <span className="mx-2 text-slate-300" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="text-xs tabular-nums text-slate-500">
-                            Gửi lúc {formatDateTime(item.created_at)}
-                          </span>
-                        </p>
-
-                        {item.bio && (
-                          <p className="text-sm text-slate-600 leading-relaxed">
-                            {item.bio}
-                          </p>
-                        )}
-
-                        {item.admin_note && (
-                          <p className="text-xs text-slate-500">
-                            Ghi chú quản trị: {item.admin_note}
-                          </p>
-                        )}
-                      </div>
-
-                      {item.status === "pending" ? (
-                        <div className="flex items-center gap-2 shrink-0">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isItemBusy}
-                            onClick={() => handleApprove(item)}
-                            className="min-h-9 bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            {isItemBusy ? (
-                              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                            )}
-                            Duyệt &amp; Tạo Workspace
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isItemBusy}
-                            onClick={() => {
-                              setRejectTarget(item);
-                              setRejectNote("");
-                            }}
-                            className="min-h-9 border-slate-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            <XCircle className="mr-1.5 h-4 w-4" />
-                            Từ chối
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="text-xs tabular-nums text-slate-400 shrink-0">
-                          Xử lý: {formatDateTime(item.reviewed_at)}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+        {/* Bottom Portal Links & Account */}
+        <div className="border-t border-sidebar-border p-3 space-y-2">
+          <Link
+            href="/learn"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "w-full justify-start gap-2 min-h-9"
             )}
-          </div>
-        </section>
-      )}
-
-      {/* TAB 2: INVITE CODES */}
-      {activeTab === "invites" && (
-        <section className="space-y-5">
-          <form
-            onSubmit={handleCreateCode}
-            className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
           >
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Tạo Mã mời Giáo viên mới
-              </h2>
-              <p className="text-xs text-slate-500">
-                Giáo viên nhập mã này tại mục Đăng ký làm Giáo viên sẽ được tự tạo
-                ngay 1 Workspace và mở Teacher Studio.
+            <GraduationCap className="h-4 w-4 text-primary" />
+            Cổng Học sinh
+          </Link>
+          {hasWorkspace && (
+            <Link
+              href="/studio"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "w-full justify-start gap-2 min-h-9"
+              )}
+            >
+              <Presentation className="h-4 w-4 text-indigo-500" />
+              Teacher Studio
+            </Link>
+          )}
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-sidebar-border">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-foreground">
+                {currentAdminLabel}
+              </p>
+              <p className="text-[10px] text-primary font-medium">
+                Platform Admin
               </p>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-custom-code" className="text-xs">
-                  Mã mời (tùy chọn)
-                </Label>
-                <Input
-                  id="invite-custom-code"
-                  value={customCode}
-                  onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
-                  placeholder="Để trống tự sinh GV-..."
-                  maxLength={32}
-                  disabled={isCreatingCode}
-                  className="h-9 font-mono uppercase text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-note" className="text-xs">
-                  Ghi chú cấp mã
-                </Label>
-                <Input
-                  id="invite-note"
-                  value={codeNote}
-                  onChange={(e) => setCodeNote(e.target.value)}
-                  placeholder="VD: Cấp cho cô Minh Anh"
-                  maxLength={200}
-                  disabled={isCreatingCode}
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-max-uses" className="text-xs">
-                  Số lượt dùng tối đa
-                </Label>
-                <Input
-                  id="invite-max-uses"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={maxUses}
-                  onChange={(e) => setMaxUses(e.target.value)}
-                  disabled={isCreatingCode}
-                  className="h-9 tabular-nums text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-expires" className="text-xs">
-                  Hết hạn (tùy chọn)
-                </Label>
-                <Input
-                  id="invite-expires"
-                  type="datetime-local"
-                  value={expiresAt}
-                  onChange={(e) => setExpiresAt(e.target.value)}
-                  disabled={isCreatingCode}
-                  className="h-9 tabular-nums text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
+            <form action={signOutAction}>
               <Button
                 type="submit"
-                size="sm"
-                disabled={isCreatingCode}
-                className="min-h-9 bg-slate-900 text-white hover:bg-slate-800"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                title="Đăng xuất"
               >
-                {isCreatingCode ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="mr-1.5 h-4 w-4" />
-                )}
-                Tạo mã mời
+                <LogOut className="h-4 w-4" />
               </Button>
-            </div>
-          </form>
-
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            {inviteCodes.length === 0 ? (
-              <div className="px-6 py-12 text-center text-sm text-slate-500">
-                Chưa có mã mời Giáo viên nào được tạo.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                      <th className="px-4 py-3">Mã mời</th>
-                      <th className="px-4 py-3">Ghi chú</th>
-                      <th className="px-4 py-3">Lượt dùng</th>
-                      <th className="px-4 py-3">Hạn dùng</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {inviteCodes.map((item) => {
-                      const status = getInviteCodeStatus(item);
-                      const isItemBusy = busyId === item.id;
-                      const isCopied = copiedId === item.id;
-
-                      return (
-                        <tr key={item.id} className="hover:bg-slate-50/50">
-                          <td className="px-4 py-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
-                            {item.code}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600 max-w-xs truncate">
-                            {item.note || "—"}
-                          </td>
-                          <td className="px-4 py-3 tabular-nums text-slate-700 whitespace-nowrap">
-                            {item.used_count} / {item.max_uses}
-                          </td>
-                          <td className="px-4 py-3 tabular-nums text-xs text-slate-500 whitespace-nowrap">
-                            {item.expires_at
-                              ? formatDateTime(item.expires_at)
-                              : "Không giới hạn"}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span
-                              className={cn("text-xs font-medium", status.tone)}
-                            >
-                              {status.label}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleCopyCode(item)}
-                                className="h-8 px-2.5 text-xs"
-                              >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" />
-                                    Đã chép
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="mr-1 h-3.5 w-3.5" />
-                                    Sao chép
-                                  </>
-                                )}
-                              </Button>
-
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={isItemBusy}
-                                onClick={() => handleToggleCode(item)}
-                                className="h-8 px-2.5 text-xs text-slate-600 hover:text-slate-900"
-                              >
-                                {isItemBusy ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : item.is_active ? (
-                                  <>
-                                    <PauseCircle className="mr-1 h-3.5 w-3.5" />
-                                    Tắt
-                                  </>
-                                ) : (
-                                  <>
-                                    <PlayCircle className="mr-1 h-3.5 w-3.5" />
-                                    Mở lại
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            </form>
           </div>
-        </section>
-      )}
+        </div>
+      </div>
+    );
+  }
 
-      {/* TAB 3: STUDY AUDIO PLAYLIST CONSOLE */}
-      {activeTab === "audio" && (
-        <section className="space-y-5">
-          {audioMigrationMissing && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/60 dark:border-amber-800 p-4 text-sm text-amber-900 dark:text-amber-200">
-              <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+  return (
+    <div className="min-h-screen bg-transparent flex">
+      {/* Desktop 256px Floating Clay Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-3 lg:left-3 rounded-3xl border-2 border-(--clay-border-tint) bg-sidebar/95 backdrop-blur-md shadow-(--clay-shadow) z-30 overflow-hidden">
+        {renderSidebarBody()}
+      </aside>
+
+      {/* Main Content Wrapper */}
+      <div className="flex-1 flex flex-col lg:pl-[17.5rem] min-w-0">
+        {/* Sticky Floating Clay Topbar with Breadcrumb & Theme Toggle */}
+        <header className="sticky top-2.5 z-20 mx-4 sm:mx-6 lg:mx-8 mt-2.5 flex h-14 items-center justify-between gap-3 rounded-2xl border-2 border-(--clay-border-tint) bg-card/92 backdrop-blur-md shadow-(--clay-shadow-sm) px-4 sm:px-5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+              <SheetTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Mở menu quản trị"
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "icon" }),
+                      "lg:hidden h-9 w-9 shrink-0"
+                    )}
+                  />
+                }
+              >
+                <Menu className="h-5 w-5" />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Điều hướng Quản trị</SheetTitle>
+                </SheetHeader>
+                {renderSidebarBody(() => setMobileNavOpen(false))}
+              </SheetContent>
+            </Sheet>
+
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <span className="hidden sm:inline text-muted-foreground">
+                Admin
+              </span>
+              <span className="hidden sm:inline text-border">/</span>
+              <span className="truncate font-semibold text-foreground">
+                {activeNavMeta.label}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeQuickToggle />
+            <Badge
+              variant="secondary"
+              className="hidden sm:inline-flex gap-1 font-mono text-[11px]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+              Admin Mode
+            </Badge>
+          </div>
+        </header>
+
+        {/* Active Module Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {migration012Missing && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-semibold">
-                  Chưa áp dụng Migration 011 cho bảng study_audio_presets
+                  Cần chạy SQL Migration 012 trên Supabase để mở khóa đầy đủ Quản trị
                 </p>
-                <p className="text-xs leading-relaxed opacity-90">
-                  Vui lòng chạy tệp SQL{" "}
-                  <code className="rounded bg-black/10 px-1.5 py-0.5 font-mono">
-                    docs/migrations/011_multilanguage_and_study_audio.sql
+                <p className="text-xs opacity-90">
+                  Các tính năng mới như danh sách toàn bộ người dùng, phân quyền
+                  Admin, khóa tài khoản, đóng/mở lớp học và Nhật ký hệ thống cần
+                  bạn dán file{" "}
+                  <code className="rounded bg-background/60 px-1.5 py-0.5 font-mono">
+                    docs/migrations/012_admin_mascot_xp_and_lesson_chat.sql
                   </code>{" "}
-                  trong Supabase SQL Editor để kích hoạt danh sách nhạc Lofi/YouTube/Spotify/SoundCloud
-                  và môn Tiếng Trung, Tiếng Hàn.
+                  vào Supabase SQL Editor.
                 </p>
               </div>
             </div>
           )}
 
-          <form
-            onSubmit={handleCreateAudio}
-            className="rounded-xl border border-border bg-card/95 backdrop-blur-xs p-5 space-y-4"
-          >
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-semibold text-foreground">
-                Thêm kênh nhạc học tập (YouTube / Spotify / SoundCloud)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Chỉ chấp nhận liên kết HTTPS chính thức từ YouTube, Spotify hoặc
-                SoundCloud. Danh sách này sẽ hiển thị ngay trong Mini-Player góc dưới
-                phải của học viên và giáo viên.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
-              <div className="lg:col-span-4 space-y-1.5">
-                <Label htmlFor="audio-title" className="text-xs">
-                  Tên kênh / Playlist *
-                </Label>
-                <Input
-                  id="audio-title"
-                  value={audioTitle}
-                  onChange={(e) => setAudioTitle(e.target.value)}
-                  placeholder="VD: Lofi Girl — Beats to Study"
-                  maxLength={120}
-                  disabled={isCreatingAudio || audioMigrationMissing}
-                  required
-                  className="h-9 text-sm bg-background"
-                />
+          {/* ================= MODULE 1: OVERVIEW & CHARTS ================= */}
+          {activeSection === "overview" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                  Tổng quan Nền tảng ManabiLMS
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Theo dõi nhanh người dùng, giáo trình, lớp học và nhật ký vận
+                  hành theo thời gian thực.
+                </p>
               </div>
 
-              <div className="lg:col-span-4 space-y-1.5">
-                <Label htmlFor="audio-url" className="text-xs">
-                  Đường dẫn YouTube / Spotify / SoundCloud *
-                </Label>
-                <Input
-                  id="audio-url"
-                  type="url"
-                  value={audioUrl}
-                  onChange={(e) => setAudioUrl(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  disabled={isCreatingAudio || audioMigrationMissing}
-                  required
-                  className="h-9 text-sm bg-background"
-                />
+              {/* 6 Clean SaaS KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
+                {[
+                  {
+                    label: "Người dùng",
+                    value: users.length,
+                    icon: Users,
+                    onClick: () => setActiveSection("users"),
+                  },
+                  {
+                    label: "Workspaces",
+                    value: workspaces.length,
+                    icon: Building2,
+                    onClick: () => {
+                      setAcademicTab("workspaces");
+                      setActiveSection("academics");
+                    },
+                  },
+                  {
+                    label: "Khóa học",
+                    value: courses.length,
+                    icon: BookOpen,
+                    onClick: () => {
+                      setAcademicTab("courses");
+                      setActiveSection("academics");
+                    },
+                  },
+                  {
+                    label: "Lớp hoạt động",
+                    value: activeClassroomCount,
+                    sub: `/ ${classrooms.length} tổng`,
+                    icon: GraduationCap,
+                    onClick: () => {
+                      setAcademicTab("classrooms");
+                      setActiveSection("academics");
+                    },
+                  },
+                  {
+                    label: "Đơn GV chờ duyệt",
+                    value: pendingReqCount,
+                    highlight: pendingReqCount > 0,
+                    icon: UserCheck,
+                    onClick: () => setActiveSection("teachers"),
+                  },
+                  {
+                    label: "Tổng bài nộp",
+                    value: totalSubmissions,
+                    icon: CheckCircle2,
+                    onClick: undefined,
+                  },
+                ].map((kpi) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <button
+                      key={kpi.label}
+                      type="button"
+                      onClick={kpi.onClick}
+                      disabled={!kpi.onClick}
+                      className={cn(
+                        kpi.onClick ? "clay-card-interactive cursor-pointer" : "clay-card",
+                        "p-4 text-left transition-all",
+                        kpi.highlight && "border-amber-500/70 bg-amber-500/10"
+                      )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {kpi.label}
+                        </span>
+                        <Icon className="h-4 w-4 text-primary" />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-foreground tabular-nums">
+                        {kpi.value.toLocaleString("vi-VN")}
+                        {kpi.sub && (
+                          <span className="ml-1 text-xs font-normal text-muted-foreground">
+                            {kpi.sub}
+                          </span>
+                        )}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="lg:col-span-3 space-y-1.5">
-                <Label htmlFor="audio-mood" className="text-xs">
-                  Nhãn tâm trạng / Mùa &amp; Lễ hội
-                </Label>
-                <select
-                  id="audio-mood"
-                  value={audioMoodTag}
-                  onChange={(e) => setAudioMoodTag(e.target.value)}
-                  disabled={isCreatingAudio || audioMigrationMissing}
-                  className="flex h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  {STUDY_AUDIO_MOOD_TAGS.map((tag) => (
-                    <option key={tag} value={tag}>
-                      {tag}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Charts */}
+              <AdminAnalyticsCharts
+                growthSeries={growthSeries}
+                languageDistribution={languageDistribution}
+              />
 
-              <div className="lg:col-span-1 space-y-1.5">
-                <Label htmlFor="audio-sort" className="text-xs">
-                  Thứ tự
-                </Label>
-                <Input
-                  id="audio-sort"
-                  type="number"
-                  min={0}
-                  max={999}
-                  value={audioSortOrder}
-                  onChange={(e) => setAudioSortOrder(e.target.value)}
-                  disabled={isCreatingAudio || audioMigrationMissing}
-                  className="h-9 tabular-nums text-sm bg-background"
-                />
-              </div>
-            </div>
+              {/* Recent Audit Logs Preview */}
+              <div className="clay-card p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-primary" />
+                    Hoạt động Quản trị Gần đây
+                  </h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setActiveSection("audit")}
+                  >
+                    Xem tất cả
+                  </Button>
+                </div>
 
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isCreatingAudio || audioMigrationMissing}
-                className="min-h-9 bg-primary text-primary-foreground hover:opacity-95"
-              >
-                {isCreatingAudio ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                {auditLogs.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-4">
+                    Chưa có bản ghi nhật ký nào. Các thao tác phân quyền, khóa
+                    tài khoản hoặc đóng/mở lớp sẽ được tự động lưu tại đây.
+                  </p>
                 ) : (
-                  <Plus className="mr-1.5 h-4 w-4" />
-                )}
-                Thêm kênh nhạc
-              </Button>
-            </div>
-          </form>
-
-          <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xs overflow-hidden">
-            {audioPresets.length === 0 ? (
-              <div className="px-6 py-12 text-center text-sm text-muted-foreground">
-                Chưa có kênh nhạc nào được cấu hình. Thêm link YouTube, Spotify hoặc
-                SoundCloud phía trên để học sinh có thể mở nhạc nền học tập.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
-                      <th className="px-4 py-3">Kênh nhạc</th>
-                      <th className="px-4 py-3">Nền tảng</th>
-                      <th className="px-4 py-3">Mùa / Tâm trạng</th>
-                      <th className="px-4 py-3">Thứ tự</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {audioPresets.map((item) => {
-                      const isItemBusy = busyId === item.id;
+                  <div className="divide-y divide-border">
+                    {auditLogs.slice(0, 5).map((log) => {
+                      const meta = ACTION_LABELS[log.action] ?? {
+                        label: log.action,
+                        tone: "bg-muted text-foreground border-border",
+                      };
                       return (
-                        <tr key={item.id} className="hover:bg-muted/40">
-                          <td className="px-4 py-3 max-w-xs">
-                            <p className="font-semibold text-foreground truncate">
-                              {item.title}
-                            </p>
-                            <p className="text-[11px] font-mono text-muted-foreground truncate">
-                              {item.source_url}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="inline-flex items-center rounded-md border border-border bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground">
-                              {PROVIDER_LABELS[item.provider]}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
-                            {item.mood_tag}
-                          </td>
-                          <td className="px-4 py-3 tabular-nums text-xs text-muted-foreground">
-                            {item.sort_order}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                        <div
+                          key={log.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <span
                               className={cn(
-                                "text-xs font-medium",
-                                item.is_active
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : "text-muted-foreground"
+                                "rounded-md border px-2 py-0.5 font-semibold shrink-0",
+                                meta.tone
                               )}
                             >
-                              {item.is_active ? "Đang bật" : "Đang ẩn"}
+                              {meta.label}
                             </span>
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={isItemBusy}
-                                onClick={() => void handleToggleAudio(item)}
-                                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                              >
-                                {isItemBusy ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : item.is_active ? (
-                                  <>
-                                    <PauseCircle className="mr-1 h-3.5 w-3.5" />
-                                    Ẩn
-                                  </>
-                                ) : (
-                                  <>
-                                    <PlayCircle className="mr-1 h-3.5 w-3.5" />
-                                    Bật lại
-                                  </>
-                                )}
-                              </Button>
-
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={isItemBusy}
-                                onClick={() => setDeleteAudioTarget(item)}
-                                className="h-8 px-2.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
+                            <span className="truncate text-foreground">
+                              {log.summary}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
+                            {log.actor_name} · {formatDate(log.created_at)}
+                          </span>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </section>
-      )}
+            </div>
+          )}
 
-      {/* Reject Reason Dialog */}
+          {/* ================= MODULE 2: USERS & RBAC ================= */}
+          {activeSection === "users" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-bold text-foreground">
+                    Quản lý Người dùng & Phân quyền
+                  </h1>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Tổng cộng {users.length} tài khoản · Cấp/gỡ quyền Admin và
+                    tạm khóa tài khoản vi phạm an toàn.
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter Toolbar */}
+              <div className="flex flex-wrap items-center gap-3 clay-card p-3.5">
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Tìm theo tên hoặc email..."
+                    className="pl-9 h-9"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: "Tất cả" },
+                      { id: "admin", label: "Admin" },
+                      { id: "teacher", label: "Giáo viên" },
+                      { id: "student", label: "Học viên" },
+                      { id: "suspended", label: "Đã khóa" },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setUserRoleFilter(f.id)}
+                      className={cn(
+                        "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                        userRoleFilter === f.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Users Table */}
+              <div className="overflow-hidden clay-card">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                      <tr>
+                        <th className="px-4 py-3">Tài khoản</th>
+                        <th className="px-4 py-3">Vai trò</th>
+                        <th className="px-4 py-3">XP / Linh vật</th>
+                        <th className="px-4 py-3">Trạng thái</th>
+                        <th className="px-4 py-3">Ngày tạo</th>
+                        <th className="px-4 py-3 text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {filteredUsers.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="px-4 py-10 text-center text-xs text-muted-foreground"
+                          >
+                            Không tìm thấy tài khoản nào khớp bộ lọc.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredUsers.map((u) => {
+                          const isSelf = u.id === currentAdminId;
+                          const petMeta =
+                            MASCOT_MAP[u.selected_pet_id as MascotId] ??
+                            MASCOT_MAP.mochi;
+                          return (
+                            <tr
+                              key={u.id}
+                              className="hover:bg-muted/35 transition-colors"
+                            >
+                              <td className="px-4 py-3">
+                                <p className="font-semibold text-foreground">
+                                  {u.full_name || "Chưa đặt tên"}
+                                  {isSelf && (
+                                    <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                                      Bạn
+                                    </span>
+                                  )}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {u.email}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex flex-wrap gap-1">
+                                  {u.is_platform_admin && (
+                                    <Badge className="bg-indigo-600 text-white hover:bg-indigo-600 text-[11px]">
+                                      Admin
+                                    </Badge>
+                                  )}
+                                  {u.has_workspace && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[11px]"
+                                    >
+                                      Giáo viên
+                                    </Badge>
+                                  )}
+                                  {!u.is_platform_admin && !u.has_workspace && (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[11px]"
+                                    >
+                                      Học viên
+                                    </Badge>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <p className="font-mono font-semibold text-foreground tabular-nums">
+                                  {u.xp_total.toLocaleString("vi-VN")} XP
+                                </p>
+                                <p className="text-[11px] text-muted-foreground">
+                                  {petMeta.name}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                {u.is_suspended ? (
+                                  <div>
+                                    <Badge
+                                      variant="destructive"
+                                      className="text-[11px]"
+                                    >
+                                      Đã khóa
+                                    </Badge>
+                                    {u.suspended_reason && (
+                                      <p className="mt-0.5 max-w-[160px] truncate text-[11px] text-muted-foreground">
+                                        {u.suspended_reason}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <Badge
+                                    variant="outline"
+                                    className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px]"
+                                  >
+                                    Hoạt động
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-xs text-muted-foreground font-mono tabular-nums whitespace-nowrap">
+                                {formatDate(u.created_at)}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={
+                                      isPending ||
+                                      (isSelf && u.is_platform_admin)
+                                    }
+                                    onClick={() => handleToggleAdmin(u)}
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    <Shield className="h-3.5 w-3.5" />
+                                    {u.is_platform_admin ? "Gỡ Admin" : "Cấp Admin"}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant={
+                                      u.is_suspended ? "secondary" : "outline"
+                                    }
+                                    size="sm"
+                                    disabled={isPending || isSelf}
+                                    onClick={() => {
+                                      setSuspendDialogUser(u);
+                                      setSuspendReason(u.suspended_reason ?? "");
+                                    }}
+                                    className={cn(
+                                      "h-8 text-xs gap-1",
+                                      !u.is_suspended &&
+                                        "text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                                    )}
+                                  >
+                                    {u.is_suspended ? (
+                                      <>
+                                        <Unlock className="h-3.5 w-3.5" />
+                                        Mở khóa
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Ban className="h-3.5 w-3.5" />
+                                        Khóa
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= MODULE 3: WORKSPACES, COURSES, CLASSROOMS ================= */}
+          {activeSection === "academics" && (
+            <div className="space-y-4">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Quản lý Workspace · Khóa học · Lớp học
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Toàn cảnh tài nguyên giảng dạy trên hệ thống và công tắc mở /
+                  tạm đóng lớp học.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 clay-card p-3.5">
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      {
+                        id: "classrooms",
+                        label: `Lớp học (${classrooms.length})`,
+                      },
+                      {
+                        id: "courses",
+                        label: `Khóa học (${courses.length})`,
+                      },
+                      {
+                        id: "workspaces",
+                        label: `Workspaces (${workspaces.length})`,
+                      },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setAcademicTab(t.id)}
+                      className={cn(
+                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        academicTab === t.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={academicSearch}
+                    onChange={(e) => setAcademicSearch(e.target.value)}
+                    placeholder="Lọc nhanh..."
+                    className="pl-9 h-9"
+                  />
+                </div>
+              </div>
+
+              {/* Classrooms Table */}
+              {academicTab === "classrooms" && (
+                <div className="overflow-hidden clay-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-3">Lớp học</th>
+                          <th className="px-4 py-3">Mã lớp</th>
+                          <th className="px-4 py-3">Khóa học / Workspace</th>
+                          <th className="px-4 py-3">Học viên</th>
+                          <th className="px-4 py-3">Trạng thái</th>
+                          <th className="px-4 py-3 text-right">Điều khiển</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredClassrooms.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="px-4 py-10 text-center text-xs text-muted-foreground"
+                            >
+                              Chưa có lớp học nào.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredClassrooms.map((cls) => (
+                            <tr
+                              key={cls.id}
+                              className="hover:bg-muted/35 transition-colors"
+                            >
+                              <td className="px-4 py-3 font-semibold text-foreground">
+                                <span className="inline-flex items-center gap-2">
+                                  <PixelFlag
+                                    subject={cls.subject_type}
+                                    size="sm"
+                                  />
+                                  {cls.name}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+                                  {cls.invite_code}
+                                </code>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <p className="font-medium text-foreground">
+                                  {cls.course_title}
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {cls.workspace_name}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
+                                {cls.student_count}
+                              </td>
+                              <td className="px-4 py-3">
+                                {cls.is_active ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px]"
+                                  >
+                                    Đang mở
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-[11px]"
+                                  >
+                                    Tạm đóng
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={isPending}
+                                  onClick={() => handleToggleClassroom(cls)}
+                                  className="h-8 text-xs gap-1"
+                                >
+                                  {cls.is_active ? (
+                                    <>
+                                      <Lock className="h-3.5 w-3.5" />
+                                      Tạm đóng
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Unlock className="h-3.5 w-3.5" />
+                                      Mở lại
+                                    </>
+                                  )}
+                                </Button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Courses Table */}
+              {academicTab === "courses" && (
+                <div className="overflow-hidden clay-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-3">Khóa học</th>
+                          <th className="px-4 py-3">Ngôn ngữ</th>
+                          <th className="px-4 py-3">Workspace</th>
+                          <th className="px-4 py-3">Số lớp đang mở</th>
+                          <th className="px-4 py-3">Ngày tạo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredCourses.map((c) => (
+                          <tr key={c.id} className="hover:bg-muted/35">
+                            <td className="px-4 py-3 font-semibold text-foreground">
+                              {c.title}
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              <span className="inline-flex items-center gap-1.5 text-foreground">
+                                <PixelFlag subject={c.subject_type} size="sm" />
+                                {SUBJECT_LABELS[c.subject_type] ?? c.subject_type}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs text-muted-foreground">
+                              {c.workspace_name}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
+                              {c.classroom_count}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
+                              {formatDate(c.created_at)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Workspaces Table */}
+              {academicTab === "workspaces" && (
+                <div className="overflow-hidden clay-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-3">Workspace</th>
+                          <th className="px-4 py-3">Chủ sở hữu</th>
+                          <th className="px-4 py-3">Bộ môn chính</th>
+                          <th className="px-4 py-3">Số khóa học</th>
+                          <th className="px-4 py-3">Ngày tạo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredWorkspaces.map((w) => (
+                          <tr key={w.id} className="hover:bg-muted/35">
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-foreground">
+                                {w.name}
+                              </p>
+                              <p className="font-mono text-xs text-muted-foreground">
+                                /{w.slug}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              <p className="font-medium text-foreground">
+                                {w.owner_name}
+                              </p>
+                              <p className="text-muted-foreground">
+                                {w.owner_email}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              <span className="inline-flex items-center gap-1.5 text-foreground">
+                                <PixelFlag
+                                  subject={w.default_subject}
+                                  size="sm"
+                                />
+                                {SUBJECT_LABELS[w.default_subject] ??
+                                  w.default_subject}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-foreground">
+                              {w.course_count}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
+                              {formatDate(w.created_at)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= MODULE 4: TEACHER REQUESTS & INVITE CODES ================= */}
+          {activeSection === "teachers" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Duyệt Đơn Giáo viên & Mã Mời
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Xét duyệt nâng cấp tài khoản Giáo viên và phát hành mã mời mở
+                  Workspace tức thì.
+                </p>
+              </div>
+
+              {/* Teacher Upgrade Requests */}
+              <div className="clay-card p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-foreground">
+                    Đơn đăng ký mở Workspace ({requests.length})
+                  </h2>
+                  {pendingReqCount > 0 && (
+                    <Badge className="bg-amber-500 text-foreground hover:bg-amber-500">
+                      {pendingReqCount} đơn chờ duyệt
+                    </Badge>
+                  )}
+                </div>
+
+                {requests.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-6 text-center">
+                    Chưa có đơn đăng ký làm Giáo viên nào.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {requests.map((req) => (
+                      <div
+                        key={req.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-foreground">
+                              {req.workspace_name}
+                            </p>
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground">
+                              /{req.workspace_slug}
+                            </code>
+                            <Badge
+                              variant={
+                                req.status === "approved"
+                                  ? "default"
+                                  : req.status === "rejected"
+                                    ? "destructive"
+                                    : "secondary"
+                              }
+                              className="text-[11px]"
+                            >
+                              {req.status === "approved"
+                                ? "Đã duyệt"
+                                : req.status === "rejected"
+                                  ? "Từ chối"
+                                  : "Chờ duyệt"}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Người gửi:{" "}
+                            <strong className="text-foreground">
+                              {req.applicant_name}
+                            </strong>{" "}
+                            ({req.applicant_email}) ·{" "}
+                            {SUBJECT_LABELS[req.default_subject] ??
+                              req.default_subject}
+                          </p>
+                          {req.bio && (
+                            <p className="text-xs text-muted-foreground italic">
+                              “{req.bio}”
+                            </p>
+                          )}
+                          <p className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                            Gửi lúc: {formatDate(req.created_at)}
+                          </p>
+                        </div>
+
+                        {req.status === "pending" && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => {
+                                setReviewingReq({ req, action: "approve" });
+                                setAdminNote("");
+                              }}
+                              className="gap-1"
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              Phê duyệt
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => {
+                                setReviewingReq({ req, action: "reject" });
+                                setAdminNote("");
+                              }}
+                              className="gap-1 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                            >
+                              <XCircle className="h-4 w-4" />
+                              Từ chối
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Invite Codes Generator + List */}
+              <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+                <form
+                  onSubmit={handleCreateCode}
+                  className="clay-card p-5 shadow-xs space-y-4 h-fit"
+                >
+                  <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Plus className="h-4 w-4 text-primary" />
+                    Tạo Mã Mời Giáo viên
+                  </h2>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="invite-code-input" className="text-xs">
+                      Mã tùy chỉnh (để trống để tự sinh)
+                    </Label>
+                    <Input
+                      id="invite-code-input"
+                      value={newCode}
+                      onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+                      placeholder="VD: GV-SPRING2026"
+                      className="font-mono uppercase"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="invite-uses-input" className="text-xs">
+                      Số lượt dùng tối đa
+                    </Label>
+                    <Input
+                      id="invite-uses-input"
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={newMaxUses}
+                      onChange={(e) => setNewMaxUses(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="invite-note-input" className="text-xs">
+                      Ghi chú (tùy chọn)
+                    </Label>
+                    <Input
+                      id="invite-note-input"
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="VD: Gửi nhóm GV Tiếng Nhật"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="w-full gap-1.5"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    Phát hành Mã mời
+                  </Button>
+                </form>
+
+                <div className="clay-card p-5 shadow-xs space-y-3">
+                  <h2 className="text-sm font-bold text-foreground">
+                    Danh sách Mã mời ({inviteCodes.length})
+                  </h2>
+                  {inviteCodes.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-6 text-center">
+                      Chưa có mã mời nào được tạo.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-border">
+                      {inviteCodes.map((code) => (
+                        <div
+                          key={code.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <code className="rounded-md bg-muted px-2 py-0.5 font-mono text-sm font-bold text-foreground">
+                                {code.code}
+                              </code>
+                              <Badge
+                                variant={
+                                  code.is_active ? "default" : "secondary"
+                                }
+                                className="text-[11px]"
+                              >
+                                {code.is_active ? "Đang bật" : "Đã tắt"}
+                              </Badge>
+                              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                                {code.used_count}/{code.max_uses} lượt
+                              </span>
+                            </div>
+                            {code.note && (
+                              <p className="text-xs text-muted-foreground">
+                                {code.note}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleCopyCode(code.id, code.code)}
+                              className="h-8 gap-1 text-xs"
+                            >
+                              {copiedId === code.id ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                              Sao chép
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => handleToggleInvite(code)}
+                              className="h-8 text-xs"
+                            >
+                              {code.is_active ? "Tắt mã" : "Bật lại"}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= MODULE 5: STUDY AUDIO PRESETS ================= */}
+          {activeSection === "audio" && (
+            <div className="space-y-5">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Kênh Âm thanh Học tập (YouTube · Spotify · SoundCloud)
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Tuyển chọn nhạc nền xuất hiện trực tiếp trong Không gian Học
+                  tập của mọi học viên và giáo viên.
+                </p>
+              </div>
+
+              {audioMigrationMissing && (
+                <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200">
+                  Bảng{" "}
+                  <code className="font-mono">study_audio_presets</code> chưa
+                  tồn tại. Vui lòng chạy Migration 011 trong Supabase SQL Editor.
+                </div>
+              )}
+
+              <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+                <form
+                  onSubmit={handleAddAudio}
+                  className="clay-card p-5 shadow-xs space-y-4 h-fit"
+                >
+                  <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Plus className="h-4 w-4 text-primary" />
+                    Thêm Kênh Nhạc Mới
+                  </h2>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="audio-title" className="text-xs">
+                      Tên hiển thị
+                    </Label>
+                    <Input
+                      id="audio-title"
+                      value={audioTitle}
+                      onChange={(e) => setAudioTitle(e.target.value)}
+                      placeholder="VD: Lofi Tokyo Rain Study"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="audio-url" className="text-xs">
+                      Link YouTube / Spotify / SoundCloud
+                    </Label>
+                    <Input
+                      id="audio-url"
+                      value={audioUrl}
+                      onChange={(e) => setAudioUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="audio-mood" className="text-xs">
+                      Nhãn không khí
+                    </Label>
+                    <Input
+                      id="audio-mood"
+                      value={audioMood}
+                      onChange={(e) => setAudioMood(e.target.value)}
+                      placeholder="Lofi Chill / Piano / Ghibli"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={isPending || audioMigrationMissing}
+                    className="w-full gap-1.5"
+                  >
+                    <Music className="h-4 w-4" />
+                    Thêm kênh nhạc
+                  </Button>
+                </form>
+
+                <div className="clay-card p-5 shadow-xs space-y-3">
+                  <h2 className="text-sm font-bold text-foreground">
+                    Kênh nhạc đang lưu ({audioPresets.length})
+                  </h2>
+                  {audioPresets.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-8 text-center">
+                      Chưa có kênh nhạc nào. Hãy thêm link YouTube/Spotify lofi
+                      đầu tiên bên trái!
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-border">
+                      {audioPresets.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <p className="truncate text-sm font-semibold text-foreground">
+                                {item.title}
+                              </p>
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] uppercase"
+                              >
+                                {item.provider}
+                              </Badge>
+                              <Badge variant="outline" className="text-[10px]">
+                                {item.mood_tag}
+                              </Badge>
+                            </div>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {item.source_url}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => handleToggleAudio(item)}
+                              className="h-8 text-xs"
+                            >
+                              {item.is_active ? "Đang bật" : "Đang ẩn"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() => handleDeleteAudio(item)}
+                              className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+                              title="Xóa kênh nhạc"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= MODULE 6: SYSTEM AUDIT LOG ================= */}
+          {activeSection === "audit" && (
+            <div className="space-y-4">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Nhật ký Hoạt động Hệ thống
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Mọi thao tác phân quyền, khóa tài khoản và điều phối lớp học
+                  đều được lưu vết bất biến.
+                </p>
+              </div>
+
+              <div className="overflow-hidden clay-card">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                      <tr>
+                        <th className="px-4 py-3">Thời gian</th>
+                        <th className="px-4 py-3">Quản trị viên</th>
+                        <th className="px-4 py-3">Hành động</th>
+                        <th className="px-4 py-3">Mô tả chi tiết</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {auditLogs.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-4 py-10 text-center text-xs text-muted-foreground"
+                          >
+                            Chưa có bản ghi nhật ký hệ thống nào.
+                          </td>
+                        </tr>
+                      ) : (
+                        auditLogs.map((log) => {
+                          const meta = ACTION_LABELS[log.action] ?? {
+                            label: log.action,
+                            tone: "bg-muted text-foreground border-border",
+                          };
+                          return (
+                            <tr key={log.id} className="hover:bg-muted/35">
+                              <td className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                                {formatDate(log.created_at)}
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <p className="font-semibold text-foreground">
+                                  {log.actor_name}
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {log.actor_email}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={cn(
+                                    "inline-block rounded-md border px-2 py-0.5 text-xs font-semibold",
+                                    meta.tone
+                                  )}
+                                >
+                                  {meta.label}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-foreground">
+                                {log.summary}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Dialog: Suspend / Unsuspend User */}
       <Dialog
-        open={Boolean(rejectTarget)}
-        onOpenChange={(open) => {
-          if (!open && !isRejecting) {
-            setRejectTarget(null);
-            setRejectNote("");
-          }
-        }}
+        open={Boolean(suspendDialogUser)}
+        onOpenChange={(open) => !open && setSuspendDialogUser(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md bg-card text-card-foreground">
           <DialogHeader>
-            <DialogTitle>Từ chối đơn đăng ký Giáo viên</DialogTitle>
+            <DialogTitle>
+              {suspendDialogUser?.is_suspended
+                ? "Mở khóa tài khoản?"
+                : "Tạm khóa tài khoản?"}
+            </DialogTitle>
             <DialogDescription>
-              {rejectTarget
-                ? `Từ chối yêu cầu mở Workspace "${rejectTarget.workspace_name}" của ${rejectTarget.applicant_name}. Học viên vẫn có thể gửi lại đơn sau.`
-                : ""}
+              {suspendDialogUser?.is_suspended
+                ? `Khôi phục quyền truy cập cho ${suspendDialogUser.full_name || suspendDialogUser.email}.`
+                : `Người dùng ${suspendDialogUser?.full_name || suspendDialogUser?.email} sẽ không thể truy cập lớp học hoặc studio cho đến khi được mở khóa.`}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleConfirmReject} className="space-y-4">
+          {suspendDialogUser && !suspendDialogUser.is_suspended && (
             <div className="space-y-1.5">
-              <Label htmlFor="reject-admin-note">Lý do từ chối (tùy chọn)</Label>
+              <Label htmlFor="suspend-reason" className="text-xs">
+                Lý do tạm khóa (hiển thị cho người dùng)
+              </Label>
               <Textarea
-                id="reject-admin-note"
-                value={rejectNote}
-                onChange={(e) => setRejectNote(e.target.value)}
+                id="suspend-reason"
                 rows={3}
-                maxLength={500}
-                placeholder="Ví dụ: Vui lòng bổ sung thông tin môn dạy hoặc liên hệ quản trị viên."
-                disabled={isRejecting}
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                placeholder="VD: Vi phạm quy tắc cộng đồng lớp học..."
               />
             </div>
+          )}
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isRejecting}
-                onClick={() => {
-                  setRejectTarget(null);
-                  setRejectNote("");
-                }}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="submit"
-                disabled={isRejecting}
-                className="bg-rose-600 text-white hover:bg-rose-700"
-              >
-                {isRejecting ? (
-                  <>
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                    Đang xử lý...
-                  </>
-                ) : (
-                  "Xác nhận từ chối"
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Study Audio Confirmation Dialog */}
-      <Dialog
-        open={Boolean(deleteAudioTarget)}
-        onOpenChange={(open) => {
-          if (!open && !isDeletingAudio) {
-            setDeleteAudioTarget(null);
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Xóa kênh nhạc học tập</DialogTitle>
-            <DialogDescription>
-              {deleteAudioTarget
-                ? `Bạn có chắc muốn xóa kênh "${deleteAudioTarget.title}" khỏi danh sách phát của hệ thống?`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              disabled={isDeletingAudio}
-              onClick={() => setDeleteAudioTarget(null)}
+              onClick={() => setSuspendDialogUser(null)}
             >
               Hủy
             </Button>
             <Button
               type="button"
-              disabled={isDeletingAudio}
-              onClick={handleConfirmDeleteAudio}
-              className="bg-rose-600 text-white hover:bg-rose-700"
+              variant={
+                suspendDialogUser?.is_suspended ? "default" : "destructive"
+              }
+              disabled={isPending}
+              onClick={handleConfirmSuspend}
             >
-              {isDeletingAudio ? (
-                <>
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                  Đang xóa...
-                </>
-              ) : (
-                "Xác nhận xóa"
-              )}
+              {suspendDialogUser?.is_suspended
+                ? "Xác nhận Mở khóa"
+                : "Xác nhận Khóa tài khoản"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Approve / Reject Teacher Request */}
+      <Dialog
+        open={Boolean(reviewingReq)}
+        onOpenChange={(open) => !open && setReviewingReq(null)}
+      >
+        <DialogContent className="sm:max-w-md bg-card text-card-foreground">
+          <DialogHeader>
+            <DialogTitle>
+              {reviewingReq?.action === "approve"
+                ? "Phê duyệt đơn làm Giáo viên"
+                : "Từ chối đơn đăng ký"}
+            </DialogTitle>
+            <DialogDescription>
+              Workspace:{" "}
+              <strong>{reviewingReq?.req.workspace_name}</strong> (
+              {reviewingReq?.req.applicant_name})
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-review-note" className="text-xs">
+              Ghi chú gửi người đăng ký (tùy chọn)
+            </Label>
+            <Textarea
+              id="admin-review-note"
+              rows={3}
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              placeholder="VD: Chào mừng thầy/cô đến với ManabiLMS!"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReviewingReq(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant={
+                reviewingReq?.action === "approve" ? "default" : "destructive"
+              }
+              disabled={isPending}
+              onClick={handleReviewSubmit}
+            >
+              {reviewingReq?.action === "approve"
+                ? "Xác nhận Phê duyệt"
+                : "Xác nhận Từ chối"}
             </Button>
           </DialogFooter>
         </DialogContent>

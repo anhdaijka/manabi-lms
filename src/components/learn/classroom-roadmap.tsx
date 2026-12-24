@@ -89,15 +89,15 @@ export function ClassroomRoadmap({
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/learn"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold text-slate-900">
+            <h1 className="truncate text-xl font-bold text-foreground">
               {classroomName}
             </h1>
-            <p className="truncate text-xs text-slate-500">{courseTitle}</p>
+            <p className="truncate text-xs text-muted-foreground">{courseTitle}</p>
           </div>
         </div>
 
@@ -110,13 +110,13 @@ export function ClassroomRoadmap({
           </Link>
           <Link
             href={`/learn/classrooms/${classroomId}/sessions`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 inline-flex items-center"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-xs sm:text-sm font-medium text-foreground/90 hover:bg-muted/70 min-h-10 inline-flex items-center"
           >
             Buổi học
           </Link>
           <Link
             href={`/learn/mistakes?classroomId=${classroomId}`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 inline-flex items-center"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-xs sm:text-sm font-medium text-foreground/90 hover:bg-muted/70 min-h-10 inline-flex items-center"
           >
             Sổ lỗi sai lớp này
           </Link>
@@ -124,7 +124,7 @@ export function ClassroomRoadmap({
       </div>
 
       {/* Progress & Resume Card */}
-      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm space-y-4">
+      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wider text-emerald-100 font-semibold">
@@ -141,7 +141,7 @@ export function ClassroomRoadmap({
 
         <div className="h-2.5 w-full rounded-full bg-white/25 overflow-hidden">
           <div
-            className="h-full rounded-full bg-white transition-all"
+            className="h-full rounded-full bg-card transition-all"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -160,7 +160,7 @@ export function ClassroomRoadmap({
               href={`/learn/classrooms/${classroomId}/lessons/${resumeLesson.id}`}
               className={cn(
                 buttonVariants(),
-                "min-h-10 bg-white text-emerald-800 hover:bg-emerald-50 shrink-0 font-semibold"
+                "min-h-10 bg-card text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/15 shrink-0 font-semibold"
               )}
             >
               Học tiếp
@@ -173,7 +173,7 @@ export function ClassroomRoadmap({
       {/* Dungmori-style Module Accordion */}
       <div className="space-y-3">
         {modules.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center text-sm text-muted-foreground">
             Khóa học chưa có nội dung bài giảng.
           </div>
         ) : (
@@ -190,8 +190,8 @@ export function ClassroomRoadmap({
                 className={cn(
                   "rounded-xl border overflow-hidden transition-colors",
                   mod.is_unlocked
-                    ? "border-slate-200 bg-white shadow-xs"
-                    : "border-slate-200 bg-slate-100/80"
+                    ? "border-border bg-card shadow-xs"
+                    : "border-border bg-muted/80"
                 )}
               >
                 <button
@@ -202,23 +202,23 @@ export function ClassroomRoadmap({
                     "w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left min-h-[58px]",
                     mod.is_unlocked
                       ? isOpen
-                        ? "bg-emerald-50/70 border-b border-emerald-100"
-                        : "hover:bg-slate-50"
-                      : "cursor-not-allowed text-slate-500"
+                        ? "bg-emerald-500/10 border-b border-emerald-100"
+                        : "hover:bg-muted/70"
+                      : "cursor-not-allowed text-muted-foreground"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {!mod.is_unlocked ? (
-                      <Lock className="h-4.5 w-4.5 text-slate-400 shrink-0" />
+                      <Lock className="h-4.5 w-4.5 text-muted-foreground/80 shrink-0" />
                     ) : isOpen ? (
-                      <ChevronDown className="h-4.5 w-4.5 text-emerald-700 shrink-0" />
+                      <ChevronDown className="h-4.5 w-4.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                     ) : (
-                      <ChevronRight className="h-4.5 w-4.5 text-slate-500 shrink-0" />
+                      <ChevronRight className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                     )}
                     <span
                       className={cn(
                         "font-semibold text-sm sm:text-base truncate",
-                        mod.is_unlocked ? "text-slate-900" : "text-slate-500"
+                        mod.is_unlocked ? "text-foreground" : "text-muted-foreground"
                       )}
                     >
                       {mod.title}
@@ -226,7 +226,7 @@ export function ClassroomRoadmap({
                   </div>
 
                   {!mod.is_unlocked ? (
-                    <Badge variant="outline" className="bg-white text-slate-500 shrink-0">
+                    <Badge variant="outline" className="bg-card text-muted-foreground shrink-0">
                       {mod.unlock_at
                         ? `Mở ${new Date(mod.unlock_at).toLocaleDateString("vi-VN")}`
                         : "Chưa mở khóa"}
@@ -238,7 +238,7 @@ export function ClassroomRoadmap({
                   ) : (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200 bg-white text-emerald-700 shrink-0"
+                      className="border-emerald-500/30 bg-card text-emerald-700 dark:text-emerald-300 shrink-0"
                     >
                       {doneCount}/{totalCount} bài
                     </Badge>
@@ -246,9 +246,9 @@ export function ClassroomRoadmap({
                 </button>
 
                 {isOpen && (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-border/70">
                     {mod.lessons.length === 0 ? (
-                      <p className="px-4 py-4 text-xs text-slate-500">
+                      <p className="px-4 py-4 text-xs text-muted-foreground">
                         Module chưa có bài học.
                       </p>
                     ) : (
@@ -256,7 +256,7 @@ export function ClassroomRoadmap({
                         <Link
                           key={lesson.id}
                           href={`/learn/classrooms/${classroomId}/lessons/${lesson.id}`}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3.5 hover:bg-emerald-50/40 transition-colors min-h-[56px]"
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3.5 hover:bg-emerald-500/15/40 transition-colors min-h-[56px]"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {lesson.is_completed ? (
@@ -266,13 +266,13 @@ export function ClassroomRoadmap({
                             ) : (
                               <Circle className="h-5 w-5 text-slate-300 shrink-0" />
                             )}
-                            <span className="text-sm font-medium text-slate-900 truncate">
+                            <span className="text-sm font-medium text-foreground truncate">
                               {lesson.title}
                             </span>
                             {lesson.skill_tag && (
                               <Badge
                                 variant="secondary"
-                                className="hidden sm:inline-flex text-[11px] bg-slate-100 text-slate-600"
+                                className="hidden sm:inline-flex text-[11px] bg-muted text-muted-foreground"
                               >
                                 {lesson.skill_tag}
                               </Badge>
@@ -281,7 +281,7 @@ export function ClassroomRoadmap({
 
                           <div className="flex flex-wrap items-center gap-1.5 pl-8 sm:pl-0 shrink-0">
                             {lesson.flashcard_count > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                              <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                                 <Layers className="h-3 w-3" />
                                 {lesson.flashcard_count} thẻ
                               </span>
@@ -293,12 +293,12 @@ export function ClassroomRoadmap({
                                 className={cn(
                                   "text-[11px]",
                                   b.tone === "emerald" &&
-                                    "border-emerald-200 bg-emerald-50 text-emerald-700",
+                                    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
                                   b.tone === "sky" &&
-                                    "border-sky-200 bg-sky-50 text-sky-700",
+                                    "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
                                   b.tone === "amber" &&
-                                    "border-amber-300 bg-amber-50 text-amber-800",
-                                  b.tone === "slate" && "text-slate-500"
+                                    "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+                                  b.tone === "slate" && "text-muted-foreground"
                                 )}
                               >
                                 {b.label}

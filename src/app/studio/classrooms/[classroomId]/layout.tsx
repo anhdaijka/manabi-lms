@@ -57,16 +57,16 @@ async function ClassroomLayoutLoader({
       <div className="space-y-1">
         <Link
           href="/studio/classrooms"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           Danh sách lớp học
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {classroom.name}
         </h1>
         {courseTitle && (
-          <p className="text-sm text-slate-500">Giáo trình: {courseTitle}</p>
+          <p className="text-sm text-muted-foreground">Giáo trình: {courseTitle}</p>
         )}
       </div>
 

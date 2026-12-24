@@ -42,44 +42,44 @@ interface ThemeTokens {
 
 const THEME_STYLES: Record<ReadingPaperTheme, ThemeTokens> = {
   light: {
-    heading: "text-slate-900",
-    body: "text-slate-800",
-    muted: "text-slate-500",
-    strong: "font-semibold text-slate-950",
-    hr: "border-slate-200",
+    heading: "text-foreground",
+    body: "text-foreground",
+    muted: "text-muted-foreground",
+    strong: "font-semibold text-foreground",
+    hr: "border-border",
     inlineCodeLang:
-      "inline-block rounded-md border border-emerald-200/80 bg-emerald-50/70 px-1.5 py-0.5 font-sans font-medium text-slate-900 leading-[1.9]",
+      "inline-block rounded-md border border-emerald-500/30/80 bg-emerald-500/10 px-1.5 py-0.5 font-sans font-medium text-foreground leading-[1.9]",
     inlineCodeAscii:
-      "rounded-md border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[0.88em] text-slate-800",
+      "rounded-md border border-border bg-muted/80 px-1.5 py-0.5 font-mono text-[0.88em] text-foreground",
     codeBlock:
-      "rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed",
+      "rounded-xl border border-border bg-slate-950 text-slate-100 p-4 overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed",
     quote:
-      "rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-slate-700",
-    tableWrap: "overflow-x-auto rounded-xl border border-slate-200 bg-white",
-    tableHead: "bg-slate-50/90 border-b border-slate-200",
-    tableHeadCell: "px-3.5 py-2.5 font-semibold text-slate-900 whitespace-nowrap",
-    tableRow: "border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60 transition-colors",
-    tableCell: "px-3.5 py-3 text-slate-800 align-top",
-    link: "font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-800",
+      "rounded-xl border border-border bg-muted/60 px-4 py-3 text-foreground/90",
+    tableWrap: "overflow-x-auto rounded-xl border border-border bg-card",
+    tableHead: "bg-muted/60 border-b border-border",
+    tableHeadCell: "px-3.5 py-2.5 font-semibold text-foreground whitespace-nowrap",
+    tableRow: "border-b border-border/70 last:border-b-0 hover:bg-muted/70/60 transition-colors",
+    tableCell: "px-3.5 py-3 text-foreground align-top",
+    link: "font-medium text-emerald-700 dark:text-emerald-300 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-800",
     callouts: {
       tip: {
-        box: "rounded-xl border border-emerald-200/90 bg-emerald-50/60 px-4 py-3.5 text-slate-800",
-        title: "text-emerald-800",
+        box: "rounded-xl border border-emerald-500/30/90 bg-emerald-500/10 px-4 py-3.5 text-foreground",
+        title: "text-emerald-800 dark:text-emerald-300",
         icon: "text-emerald-600",
       },
       note: {
-        box: "rounded-xl border border-sky-200/90 bg-sky-50/60 px-4 py-3.5 text-slate-800",
-        title: "text-sky-800",
+        box: "rounded-xl border border-sky-500/30/90 bg-sky-500/10 px-4 py-3.5 text-foreground",
+        title: "text-sky-800 dark:text-sky-300",
         icon: "text-sky-600",
       },
       warning: {
-        box: "rounded-xl border border-amber-200/90 bg-amber-50/70 px-4 py-3.5 text-slate-800",
-        title: "text-amber-900",
+        box: "rounded-xl border border-amber-500/30/90 bg-amber-500/10 px-4 py-3.5 text-foreground",
+        title: "text-amber-900 dark:text-amber-300",
         icon: "text-amber-600",
       },
       example: {
-        box: "rounded-xl border border-indigo-200/90 bg-indigo-50/50 px-4 py-3.5 text-slate-800",
-        title: "text-indigo-900",
+        box: "rounded-xl border border-indigo-500/30/90 bg-indigo-500/10 px-4 py-3.5 text-foreground",
+        title: "text-indigo-900 dark:text-indigo-300",
         icon: "text-indigo-600",
       },
     },
@@ -103,34 +103,34 @@ const THEME_STYLES: Record<ReadingPaperTheme, ThemeTokens> = {
     tableHeadCell: "px-3.5 py-2.5 font-semibold text-[#241B12] whitespace-nowrap",
     tableRow: "border-b border-[#EAE0CE] last:border-b-0 hover:bg-[#F6EFE2] transition-colors",
     tableCell: "px-3.5 py-3 text-[#35291D] align-top",
-    link: "font-medium text-emerald-800 underline decoration-emerald-400 underline-offset-4 hover:text-emerald-900",
+    link: "font-medium text-emerald-800 dark:text-emerald-300 underline decoration-emerald-400 underline-offset-4 hover:text-emerald-900",
     callouts: {
       tip: {
         box: "rounded-xl border border-[#C6DEC9] bg-[#EDF5EE] px-4 py-3.5 text-[#27392A]",
-        title: "text-emerald-900",
-        icon: "text-emerald-700",
+        title: "text-emerald-900 dark:text-emerald-300",
+        icon: "text-emerald-700 dark:text-emerald-300",
       },
       note: {
         box: "rounded-xl border border-[#C5D8E6] bg-[#EEF4F8] px-4 py-3.5 text-[#243440]",
-        title: "text-sky-900",
-        icon: "text-sky-700",
+        title: "text-sky-900 dark:text-sky-300",
+        icon: "text-sky-700 dark:text-sky-300",
       },
       warning: {
         box: "rounded-xl border border-[#E3CCA3] bg-[#F9F0DD] px-4 py-3.5 text-[#433015]",
-        title: "text-amber-900",
-        icon: "text-amber-700",
+        title: "text-amber-900 dark:text-amber-300",
+        icon: "text-amber-700 dark:text-amber-300",
       },
       example: {
         box: "rounded-xl border border-[#D1D2E8] bg-[#F0F0F9] px-4 py-3.5 text-[#2A2B45]",
-        title: "text-indigo-900",
-        icon: "text-indigo-700",
+        title: "text-indigo-900 dark:text-indigo-300",
+        icon: "text-indigo-700 dark:text-indigo-300",
       },
     },
   },
   dark: {
     heading: "text-slate-100",
     body: "text-slate-200",
-    muted: "text-slate-400",
+    muted: "text-muted-foreground/80",
     strong: "font-semibold text-white",
     hr: "border-slate-800",
     inlineCodeLang:
@@ -718,7 +718,7 @@ export function RichFuriganaMarkdown({
                     "mt-2 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                     item.checked
                       ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-transparent"
+                      : "border-border bg-transparent"
                   )}
                 >
                   {item.checked && <Check className="h-3 w-3" />}

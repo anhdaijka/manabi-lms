@@ -37,7 +37,7 @@ export function EmbedPlayer({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs",
+        "overflow-hidden rounded-xl border border-border bg-card shadow-xs",
         className
       )}
     >
@@ -58,15 +58,15 @@ export function EmbedPlayer({
           className="absolute inset-0 h-full w-full border-0"
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-        <span className="font-medium text-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground/90">
           {getEmbedProviderLabel(provider)}
         </span>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handleFullscreen}
-            className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 transition-colors min-h-8"
+            className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-foreground transition-colors min-h-8"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             Toàn màn hình
@@ -75,7 +75,7 @@ export function EmbedPlayer({
             href={rawUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800 hover:underline min-h-8"
+            className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 hover:underline min-h-8"
           >
             Mở trong tab mới
             <ExternalLink className="h-3.5 w-3.5" />

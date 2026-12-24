@@ -7,6 +7,7 @@ import {
   getClaimsUser,
 } from "@/lib/supabase/server";
 import { LearnShell } from "@/components/learn/learn-shell";
+import { SuspendedAccountScreen } from "@/components/shared/suspended-account-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type LearnShellData =
@@ -64,15 +65,29 @@ async function LearnShellLoader({ children }: { children: React.ReactNode }) {
     redirect("/login?redirect=%2Flearn");
   }
 
-  // Kiểm tra quyền Admin & đơn đăng ký Giáo viên trực tiếp (không cache 60s) để phản ánh tức thì.
-  const [adminRes, pendingReqRes] = await Promise.all([
+  // Kiểm tra quyền Admin, trạng thái tạm khóa & đơn Giáo viên trực tiếp (không cache 60s).
+  const [adminRes, pendingReqRes, suspendRes] = await Promise.all([
     liveSupabase.rpc("is_platform_admin"),
     liveSupabase
       .from("teacher_requests")
       .select("id", { count: "exact", head: true })
       .eq("user_id", data.userId)
       .eq("status", "pending"),
+    liveSupabase
+      .from("profiles")
+      .select("is_suspended, suspended_reason")
+      .eq("id", data.userId)
+      .maybeSingle(),
   ]);
+
+  if (!suspendRes.error && suspendRes.data?.is_suspended === true) {
+    return (
+      <SuspendedAccountScreen
+        email={data.user.email}
+        reason={suspendRes.data.suspended_reason}
+      />
+    );
+  }
 
   const isPlatformAdmin = !adminRes.error && adminRes.data === true;
   const hasPendingTeacherRequest =
@@ -98,8 +113,8 @@ export default function LearnLayout({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex flex-col">
-          <div className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
+        <div className="min-h-screen bg-background flex flex-col">
+          <div className="h-16 border-b border-border bg-card px-6 flex items-center justify-between">
             <Skeleton className="h-8 w-36" />
             <Skeleton className="h-9 w-28 rounded-full" />
           </div>

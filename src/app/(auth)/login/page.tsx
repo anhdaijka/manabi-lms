@@ -21,7 +21,7 @@ export default function LoginPage({
   return (
     <Suspense
       fallback={
-        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 space-y-4">
           <Skeleton className="h-7 w-40 mx-auto" />
           <Skeleton className="h-4 w-56 mx-auto" />
           <Skeleton className="h-11 w-full" />

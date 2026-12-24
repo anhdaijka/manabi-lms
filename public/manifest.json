@@ -4,8 +4,8 @@
   "description": "Nền tảng Micro-LMS & Bài tập Tương tác 4 kỹ năng cho Giáo viên và Học sinh",
   "start_url": "/learn",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#059669",
+  "background_color": "#F4F2FA",
+  "theme_color": "#6D28D9",
   "orientation": "portrait-primary",
   "icons": [
     {

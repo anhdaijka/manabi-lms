@@ -223,7 +223,7 @@ export function AssignmentsEditor({
     <div className="space-y-4">
       {canEdit && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             <strong>{assignments.length}</strong> bài tập trong bài học.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export function AssignmentsEditor({
               type="button"
               variant="outline"
               onClick={() => openAdd("manual_task")}
-              className="min-h-10 bg-white"
+              className="min-h-10 bg-card"
             >
               <Mic className="mr-1.5 h-4 w-4" />
               Tạo bài Nói / Viết
@@ -249,12 +249,12 @@ export function AssignmentsEditor({
       )}
 
       {assignments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center space-y-2">
+        <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center space-y-2">
           <ClipboardList className="h-8 w-8 mx-auto text-indigo-500" />
-          <p className="font-semibold text-slate-900">
+          <p className="font-semibold text-foreground">
             Chưa có bài tập nào cho bài học này
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Tạo bài Quiz (hỗ trợ 6 dạng + Đọc/Nghe hiểu) hoặc bài tập Nói Kaiwa
             / Viết.
           </p>
@@ -266,28 +266,28 @@ export function AssignmentsEditor({
             return (
               <div
                 key={asg.id}
-                className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden"
+                className="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
               >
-                <div className="flex items-center justify-between gap-2 px-4 py-3 bg-slate-50">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 bg-muted/50">
                   <button
                     type="button"
                     onClick={() => setExpandedId(expanded ? null : asg.id)}
                     className="flex items-center gap-2 min-w-0 flex-1 text-left"
                   >
                     {expanded ? (
-                      <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
+                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
                     ) : (
-                      <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
+                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     )}
-                    <span className="font-semibold text-slate-900 truncate">
+                    <span className="font-semibold text-foreground truncate">
                       {asg.title}
                     </span>
                     <Badge
                       variant="outline"
                       className={
                         asg.type === "manual_task"
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                          : "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30"
                       }
                     >
                       {asg.type === "manual_task"
@@ -295,7 +295,7 @@ export function AssignmentsEditor({
                         : `Quiz (${asg.quiz_mode})`}
                     </Badge>
                     {asg.type !== "manual_task" && (
-                      <span className="hidden sm:inline text-xs text-slate-500">
+                      <span className="hidden sm:inline text-xs text-muted-foreground">
                         {asg.questions.length} câu
                       </span>
                     )}
@@ -307,7 +307,7 @@ export function AssignmentsEditor({
                         type="button"
                         onClick={() => openEdit(asg)}
                         aria-label="Sửa bài tập"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-slate-200/70 hover:text-foreground"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -315,7 +315,7 @@ export function AssignmentsEditor({
                         type="button"
                         onClick={() => void handleDelete(asg)}
                         aria-label="Xóa bài tập"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -326,15 +326,15 @@ export function AssignmentsEditor({
                 {expanded && (
                   <div className="p-4 space-y-3">
                     {asg.instructions && (
-                      <p className="text-sm text-slate-600 whitespace-pre-wrap">
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                         {asg.instructions}
                       </p>
                     )}
 
                     {asg.type === "manual_task" ? (
-                      <div className="space-y-2 text-xs text-slate-600">
+                      <div className="space-y-2 text-xs text-muted-foreground">
                         <div className="flex flex-wrap gap-1.5">
-                          <span className="font-medium text-slate-700">
+                          <span className="font-medium text-foreground/90">
                             Cho phép nộp:
                           </span>
                           {(asg.config.allowed_submission_types ?? []).map((t) => (
@@ -344,11 +344,11 @@ export function AssignmentsEditor({
                           ))}
                         </div>
                         {asg.config.rubric_text && (
-                          <div className="rounded-lg bg-amber-50/70 border border-amber-200 p-3">
-                            <p className="font-semibold text-amber-900 mb-1">
+                          <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3">
+                            <p className="font-semibold text-amber-900 dark:text-amber-300 mb-1">
                               Tiêu chí chấm điểm:
                             </p>
-                            <p className="whitespace-pre-wrap text-amber-900/90">
+                            <p className="whitespace-pre-wrap text-amber-900 dark:text-amber-300/90">
                               {asg.config.rubric_text}
                             </p>
                           </div>
@@ -377,7 +377,7 @@ export function AssignmentsEditor({
 
       {/* Assignment Form Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card">
           <DialogHeader>
             <DialogTitle>
               {editing ? "Chỉnh sửa bài tập" : "Tạo bài tập mới"}
@@ -441,7 +441,7 @@ export function AssignmentsEditor({
                         e.target.value as "practice" | "homework" | "exam"
                       )
                     }
-                    className="flex min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                    className="flex min-h-10 w-full rounded-lg border border-border bg-card px-2.5 text-sm"
                   >
                     <option value="practice">Practice (có lượt kiểm tra giới hạn)</option>
                     <option value="homework">Homework (nộp mới chấm)</option>
@@ -452,7 +452,7 @@ export function AssignmentsEditor({
             </div>
 
             {type === "quiz" ? (
-              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label htmlFor="asg-time" className="text-xs">
@@ -465,7 +465,7 @@ export function AssignmentsEditor({
                       max="300"
                       value={timeLimit}
                       onChange={(e) => setTimeLimit(e.target.value)}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                   <div className="space-y-1">
@@ -479,7 +479,7 @@ export function AssignmentsEditor({
                       max="100"
                       value={maxAttempts}
                       onChange={(e) => setMaxAttempts(e.target.value)}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
                   </div>
                 </div>
@@ -495,9 +495,9 @@ export function AssignmentsEditor({
                       max="50"
                       value={maxPracticeChecks}
                       onChange={(e) => setMaxPracticeChecks(e.target.value)}
-                      className="min-h-9 bg-white"
+                      className="min-h-9 bg-card"
                     />
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-muted-foreground">
                       Học sinh chỉ biết Đúng/Sai &amp; gợi ý nhẹ, không lộ đáp án trước khi nộp bài.
                     </p>
                   </div>
@@ -519,14 +519,14 @@ export function AssignmentsEditor({
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <p className="text-xs font-medium text-slate-700">
+                <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+                  <p className="text-xs font-medium text-foreground/90">
                     Định dạng nộp bài cho phép:
                   </p>
                   {SUBMISSION_TYPE_OPTIONS.map((opt) => (
                     <label
                       key={opt.value}
-                      className="flex items-center gap-2 text-sm text-slate-700"
+                      className="flex items-center gap-2 text-sm text-foreground/90"
                     >
                       <input
                         type="checkbox"

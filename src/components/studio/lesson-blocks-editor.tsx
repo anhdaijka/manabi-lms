@@ -76,27 +76,27 @@ const BLOCK_META: Record<
   slide_embed: {
     label: "Slide nhúng",
     icon: Presentation,
-    tone: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    tone: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
   },
   video_url: {
     label: "Video URL",
     icon: Video,
-    tone: "bg-sky-50 text-sky-700 border-sky-200",
+    tone: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30",
   },
   richtext: {
     label: "Lý thuyết (Furigana)",
     icon: AlignLeft,
-    tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   },
   pdf: {
     label: "Tài liệu PDF",
     icon: FileText,
-    tone: "bg-rose-50 text-rose-700 border-rose-200",
+    tone: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30",
   },
   audio: {
     label: "Audio nghe giảng",
     icon: FileAudio,
-    tone: "bg-amber-50 text-amber-700 border-amber-200",
+    tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
   },
 };
 
@@ -131,16 +131,16 @@ function SortableBlockItem({
         transition,
       }}
       className={cn(
-        "rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs",
+        "rounded-xl border border-border bg-card overflow-hidden shadow-xs",
         isDragging && "shadow-lg ring-2 ring-indigo-400 z-20"
       )}
     >
-      <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2.5 border-b border-slate-200">
+      <div className="flex items-center justify-between gap-2 bg-muted/50 px-3 py-2.5 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
           {canEdit && (
             <button
               type="button"
-              className="cursor-grab touch-none text-slate-400 hover:text-slate-600 p-1"
+              className="cursor-grab touch-none text-muted-foreground/80 hover:text-slate-600 p-1"
               aria-label="Kéo đổi thứ tự block"
               {...attributes}
               {...listeners}
@@ -153,7 +153,7 @@ function SortableBlockItem({
             {meta.label}
           </Badge>
           {block.title && (
-            <span className="truncate text-sm font-medium text-slate-800">
+            <span className="truncate text-sm font-medium text-foreground">
               {block.title}
             </span>
           )}
@@ -165,7 +165,7 @@ function SortableBlockItem({
               type="button"
               onClick={() => onEdit(block)}
               aria-label="Chỉnh sửa block"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-slate-200/70 hover:text-foreground"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -173,7 +173,7 @@ function SortableBlockItem({
               type="button"
               onClick={() => onDelete(block)}
               aria-label="Xóa block"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground/80 hover:bg-rose-500/15 hover:text-rose-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -196,8 +196,8 @@ function SortableBlockItem({
           />
         )}
         {block.type === "pdf" && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
-            <span className="truncate font-medium text-slate-800">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2.5 text-sm">
+            <span className="truncate font-medium text-foreground">
               {String(block.content.file_name ?? "document.pdf")}
             </span>
             <Badge variant="outline">
@@ -218,7 +218,7 @@ function SortableBlockItem({
               }
             />
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Tệp âm thanh: {String(block.content.audio_url ?? "")}
             </p>
           ))}
@@ -536,8 +536,8 @@ export function LessonBlocksEditor({
     <div className="space-y-5">
       {/* Add Block Bar */}
       {canEdit && (
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             + Thêm khối nội dung
           </p>
           <div className="flex flex-wrap gap-2">
@@ -550,9 +550,9 @@ export function LessonBlocksEditor({
                   type="button"
                   variant="outline"
                   onClick={() => openAdd(type)}
-                  className="min-h-10 gap-2 bg-white hover:border-indigo-300 hover:bg-indigo-50/50"
+                  className="min-h-10 gap-2 bg-card hover:border-indigo-300 hover:bg-indigo-500/15/50"
                 >
-                  <Icon className="h-4 w-4 text-slate-500" />
+                  <Icon className="h-4 w-4 text-muted-foreground" />
                   {meta.label}
                 </Button>
               );
@@ -563,11 +563,11 @@ export function LessonBlocksEditor({
 
       {/* Sortable Blocks */}
       {blocks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center space-y-2">
-          <p className="font-semibold text-slate-900">
+        <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center space-y-2">
+          <p className="font-semibold text-foreground">
             Bài học chưa có khối nội dung nào
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Chọn loại khối phía trên (Slide Canva/Google Slides, Lý thuyết
             Furigana, PDF, Audio, hoặc Video) để bắt đầu.
           </p>
@@ -602,7 +602,7 @@ export function LessonBlocksEditor({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
           className={cn(
-            "max-h-[92vh] overflow-y-auto bg-white",
+            "max-h-[92vh] overflow-y-auto bg-card",
             activeType === "richtext"
               ? "sm:max-w-5xl lg:max-w-6xl"
               : "sm:max-w-xl"
@@ -646,7 +646,7 @@ export function LessonBlocksEditor({
                     required
                   />
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                   <span>
                     Hãy đảm bảo file Slide đã bật quyền{" "}
@@ -718,7 +718,7 @@ export function LessonBlocksEditor({
                       variant="outline"
                       size="sm"
                       onClick={insertFuriganaSyntax}
-                      className="min-h-9 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      className="min-h-9 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15"
                     >
                       Chèn Furigana (Ctrl+Shift+F)
                     </Button>
@@ -733,7 +733,7 @@ export function LessonBlocksEditor({
                       }
                       className="min-h-9 text-xs"
                     >
-                      <Table2 className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+                      <Table2 className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                       Bảng
                     </Button>
                     <Button
@@ -759,7 +759,7 @@ export function LessonBlocksEditor({
                       }
                       className="min-h-9 text-xs"
                     >
-                      <Minus className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+                      <Minus className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                       Phân mục
                     </Button>
                     <FuriganaToggle className="min-h-9" />
@@ -786,14 +786,14 @@ export function LessonBlocksEditor({
                     className="font-mono text-sm leading-relaxed min-h-[380px]"
                     required
                   />
-                  <div className="rounded-xl border border-slate-200 bg-white p-5 max-h-[480px] overflow-y-auto">
-                    <p className="text-xs font-medium text-slate-400 mb-3 pb-2 border-b border-slate-100">
+                  <div className="rounded-xl border border-border bg-card p-5 max-h-[480px] overflow-y-auto">
+                    <p className="text-xs font-medium text-muted-foreground/80 mb-3 pb-2 border-b border-border/70">
                       Xem trước trực tiếp (giống góc nhìn học sinh)
                     </p>
                     {markdown.trim() ? (
                       <RichFuriganaMarkdown markdown={markdown} />
                     ) : (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground/80">
                         Nhập nội dung bên trái để xem trước bảng, callout và Furigana...
                       </p>
                     )}
@@ -839,7 +839,7 @@ export function LessonBlocksEditor({
                     required
                   />
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 p-3">
                   <Label htmlFor="allow-download" className="text-sm">
                     Cho phép học sinh tải PDF về máy
                   </Label>

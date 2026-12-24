@@ -220,7 +220,7 @@ export function AudioRecorder({
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3",
+        "rounded-xl border border-border bg-muted/50 p-4 space-y-3",
         className
       )}
     >
@@ -232,7 +232,7 @@ export function AudioRecorder({
               isRecording ? "bg-rose-500 animate-pulse" : "bg-slate-300"
             )}
           />
-          <span className="font-mono text-sm font-semibold text-slate-800">
+          <span className="font-mono text-sm font-semibold text-foreground">
             {formatTimer(elapsedSec)} / {formatTimer(maxSeconds)}
           </span>
         </div>
@@ -268,7 +268,7 @@ export function AudioRecorder({
                 variant="outline"
                 onClick={handleReset}
                 disabled={isUploading}
-                className="min-h-11 bg-white"
+                className="min-h-11 bg-card"
               >
                 <RotateCcw className="mr-1.5 h-4 w-4" />
                 Ghi lại
@@ -298,7 +298,7 @@ export function AudioRecorder({
       )}
 
       {uploadedOk && (
-        <p className="text-xs font-medium text-emerald-700">
+        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
           Đã đính kèm bản ghi âm thành công ✓
         </p>
       )}

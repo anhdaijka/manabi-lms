@@ -168,7 +168,7 @@ export function ProgressMatrixClient({
     <div className="space-y-4">
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
             Đã hoàn thành
@@ -198,7 +198,7 @@ export function ProgressMatrixClient({
               variant="outline"
               size="sm"
               onClick={handleExportGradebook}
-              className="min-h-10 bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+              className="min-h-10 bg-card border-border text-foreground/90 hover:bg-muted/70"
             >
               <Download className="mr-1.5 h-4 w-4" />
               Xuất Excel
@@ -209,7 +209,7 @@ export function ProgressMatrixClient({
             variant="outline"
             size="sm"
             onClick={openClassReminder}
-            className="min-h-10 bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+            className="min-h-10 bg-card border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15"
           >
             <Copy className="mr-1.5 h-4 w-4" />
             Copy báo cáo Zalo lớp
@@ -229,49 +229,49 @@ export function ProgressMatrixClient({
 
       {/* Matrix Table */}
       {students.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center text-sm text-muted-foreground">
           Chưa có học viên nào ở trạng thái đang học (active) trong lớp.
         </div>
       ) : assignments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-border bg-card py-12 text-center text-sm text-muted-foreground">
           Chưa có bài tập nào thuộc Module đã mở khóa.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="sticky left-0 z-10 min-w-[180px] border-r border-slate-200 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-600">
+              <tr className="border-b border-border bg-muted/50">
+                <th className="sticky left-0 z-10 min-w-[180px] border-r border-border bg-muted/50 px-4 py-3 text-left text-xs font-semibold text-muted-foreground">
                   Học viên ({students.length})
                 </th>
                 {assignments.map((asg) => (
                   <th
                     key={asg.id}
-                    className="min-w-[140px] border-r border-slate-100 px-3 py-2.5 text-center last:border-r-0"
+                    className="min-w-[140px] border-r border-border/70 px-3 py-2.5 text-center last:border-r-0"
                   >
-                    <p className="truncate text-[10px] font-normal text-slate-400">
+                    <p className="truncate text-[10px] font-normal text-muted-foreground/80">
                       {asg.module_title}
                     </p>
-                    <p className="truncate text-xs font-semibold text-slate-800 max-w-[150px] mx-auto">
+                    <p className="truncate text-xs font-semibold text-foreground max-w-[150px] mx-auto">
                       {asg.title}
                     </p>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border/70">
               {students.map((student) => (
-                <tr key={student.student_id} className="hover:bg-slate-50/70">
-                  <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-4 py-3">
+                <tr key={student.student_id} className="hover:bg-muted/70/70">
+                  <td className="sticky left-0 z-10 border-r border-border bg-card px-4 py-3">
                     <button
                       type="button"
                       onClick={() => setSelectedStudent(student)}
                       className="text-left hover:text-indigo-700 transition-colors"
                     >
-                      <p className="font-semibold text-slate-900 text-sm">
+                      <p className="font-semibold text-foreground text-sm">
                         {student.full_name || "Học viên"}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-muted-foreground">
                         {student.unlocked_lessons > 0
                           ? `${Math.round(
                               (student.completed_lessons /
@@ -291,9 +291,9 @@ export function ProgressMatrixClient({
                       return (
                         <td
                           key={asg.id}
-                          className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                          className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                         >
-                          <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] text-slate-500">
+                          <span className="inline-block rounded-md bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
                             Chưa nộp
                           </span>
                         </td>
@@ -303,9 +303,9 @@ export function ProgressMatrixClient({
                       return (
                         <td
                           key={asg.id}
-                          className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                          className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                         >
-                          <span className="inline-block rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                          <span className="inline-block rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             {cell.score ?? 0}/{cell.max_score}
                           </span>
                         </td>
@@ -315,11 +315,11 @@ export function ProgressMatrixClient({
                       return (
                         <td
                           key={asg.id}
-                          className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                          className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                         >
                           <Link
                             href={`/studio/grading?classroomId=${classroomId}&assignmentId=${asg.id}`}
-                            className="inline-block rounded-md bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-100"
+                            className="inline-block rounded-md bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20"
                           >
                             Chờ chấm →
                           </Link>
@@ -330,9 +330,9 @@ export function ProgressMatrixClient({
                       return (
                         <td
                           key={asg.id}
-                          className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                          className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                         >
-                          <span className="inline-block rounded-md bg-amber-50 border border-amber-300 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                          <span className="inline-block rounded-md bg-amber-500/10 border border-amber-500/40 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                             Làm lại
                           </span>
                         </td>
@@ -342,9 +342,9 @@ export function ProgressMatrixClient({
                       return (
                         <td
                           key={asg.id}
-                          className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                          className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                         >
-                          <span className="inline-block rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] text-amber-700">
+                          <span className="inline-block rounded-md bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-[11px] text-amber-700 dark:text-amber-300">
                             Đang làm
                           </span>
                         </td>
@@ -353,9 +353,9 @@ export function ProgressMatrixClient({
                     return (
                       <td
                         key={asg.id}
-                        className="border-r border-slate-100 px-2 py-2.5 text-center last:border-r-0"
+                        className="border-r border-border/70 px-2 py-2.5 text-center last:border-r-0"
                       >
-                        <span className="inline-block rounded-md bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+                        <span className="inline-block rounded-md bg-rose-500/10 border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
                           Quá hạn
                         </span>
                       </td>
@@ -375,26 +375,26 @@ export function ProgressMatrixClient({
           if (!open) setSelectedStudent(null);
         }}
       >
-        <SheetContent side="right" className="w-full sm:max-w-md bg-white overflow-y-auto px-5">
+        <SheetContent side="right" className="w-full sm:max-w-md bg-card overflow-y-auto px-5">
           {selectedStudent && (
             <>
-              <SheetHeader className="text-left pb-3 border-b border-slate-100">
+              <SheetHeader className="text-left pb-3 border-b border-border/70">
                 <SheetTitle>{selectedStudent.full_name || "Học viên"}</SheetTitle>
-                <p className="text-xs text-slate-500">{selectedStudent.email}</p>
+                <p className="text-xs text-muted-foreground">{selectedStudent.email}</p>
               </SheetHeader>
 
               <div className="py-5 space-y-5">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-[11px] text-slate-500">Tiến độ bài học</p>
-                    <p className="text-lg font-bold text-emerald-700">
+                  <div className="rounded-xl border border-border bg-muted/50 p-3">
+                    <p className="text-[11px] text-muted-foreground">Tiến độ bài học</p>
+                    <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
                       {selectedStudent.completed_lessons}/
                       {selectedStudent.unlocked_lessons}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-[11px] text-slate-500">Điểm trung bình</p>
-                    <p className="text-lg font-bold text-indigo-700">
+                  <div className="rounded-xl border border-border bg-muted/50 p-3">
+                    <p className="text-[11px] text-muted-foreground">Điểm trung bình</p>
+                    <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">
                       {selectedStudent.avg_score !== null
                         ? `${selectedStudent.avg_score}/10`
                         : "—"}
@@ -403,31 +403,31 @@ export function ProgressMatrixClient({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Chuyên cần
                   </p>
                   <div className="flex flex-wrap gap-1.5 text-xs">
-                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700">
+                    <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                       Có mặt: {selectedStudent.attendance_summary.present}
                     </Badge>
-                    <Badge variant="outline" className="bg-amber-50 text-amber-700">
+                    <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300">
                       Đi muộn: {selectedStudent.attendance_summary.late}
                     </Badge>
-                    <Badge variant="outline" className="bg-sky-50 text-sky-700">
+                    <Badge variant="outline" className="bg-sky-500/10 text-sky-700 dark:text-sky-300">
                       Nghỉ phép: {selectedStudent.attendance_summary.absent_excused}
                     </Badge>
-                    <Badge variant="outline" className="bg-rose-50 text-rose-700">
+                    <Badge variant="outline" className="bg-rose-500/10 text-rose-700 dark:text-rose-300">
                       Vắng: {selectedStudent.attendance_summary.absent}
                     </Badge>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Kiến thức còn yếu
                   </p>
                   {selectedStudent.weak_tags.length === 0 ? (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       Chưa ghi nhận lỗi sai nào.
                     </p>
                   ) : (
@@ -436,7 +436,7 @@ export function ProgressMatrixClient({
                         <Badge
                           key={wt.tag}
                           variant="secondary"
-                          className="bg-rose-50 text-rose-700 border border-rose-200"
+                          className="bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                         >
                           {wt.tag}: {wt.count} câu
                         </Badge>
@@ -446,15 +446,15 @@ export function ProgressMatrixClient({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Bài tập chưa nộp / Cần làm lại
                   </p>
                   {selectedStudent.missing_or_redo_titles.length === 0 ? (
-                    <p className="text-xs text-emerald-700">
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300">
                       Đã hoàn thành đầy đủ mọi bài tập đã mở!
                     </p>
                   ) : (
-                    <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
+                    <ul className="space-y-1 text-xs text-foreground/90 list-disc pl-4">
                       {selectedStudent.missing_or_redo_titles.map((t) => (
                         <li key={t}>{t}</li>
                       ))}

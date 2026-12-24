@@ -147,19 +147,19 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
     : "/register";
 
   return (
-    <Card className="w-full max-w-md border-slate-200 shadow-sm">
+    <Card className="w-full max-w-md border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
+        <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
           Đăng nhập
         </CardTitle>
-        <CardDescription className="text-slate-500">
+        <CardDescription className="text-muted-foreground">
           Chào mừng trở lại với ManabiLMS
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         {initialError === "oauth_callback_failed" && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+          <div className="rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/50 px-3 py-2.5 text-sm text-rose-700 dark:text-rose-200">
             Đăng nhập Google không thành công hoặc đã hết hạn. Vui lòng thử lại.
           </div>
         )}
@@ -167,7 +167,7 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
         <Button
           type="button"
           variant="outline"
-          className="w-full min-h-11 gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
+          className="w-full min-h-11 gap-2.5 border-border bg-background font-medium text-foreground hover:bg-muted"
           onClick={handleGoogleLogin}
           disabled={isGoogleLoading || isSubmitting}
         >
@@ -198,10 +198,10 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
 
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-slate-200" />
+            <span className="w-full border-t border-border" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-slate-400">Hoặc bằng Email</span>
+            <span className="bg-card px-2 text-muted-foreground">Hoặc bằng Email</span>
           </div>
         </div>
 
@@ -209,7 +209,7 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
           <div className="space-y-1.5">
             <Label htmlFor="login-email">Email</Label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="login-email"
                 type="email"
@@ -220,14 +220,14 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
               />
             </div>
             {errors.email && (
-              <p className="text-xs text-rose-600">{errors.email.message}</p>
+              <p className="text-xs text-rose-500">{errors.email.message}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="login-password">Mật khẩu</Label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="login-password"
                 type="password"
@@ -238,13 +238,13 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
               />
             </div>
             {errors.password && (
-              <p className="text-xs text-rose-600">{errors.password.message}</p>
+              <p className="text-xs text-rose-500">{errors.password.message}</p>
             )}
           </div>
 
           <Button
             type="submit"
-            className="w-full min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+            className="w-full min-h-11"
             disabled={isSubmitting || isGoogleLoading}
           >
             {isSubmitting ? (
@@ -259,11 +259,11 @@ export function LoginForm({ redirectTo, initialError }: LoginFormProps) {
         </form>
       </CardContent>
 
-      <CardFooter className="flex justify-center border-t border-slate-100 pt-4 text-sm text-slate-600">
+      <CardFooter className="flex justify-center border-t border-border pt-4 text-sm text-muted-foreground">
         Chưa có tài khoản?{" "}
         <Link
           href={registerHref}
-          className="ml-1.5 font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
+          className="ml-1.5 font-medium text-primary hover:underline"
         >
           Đăng ký miễn phí
         </Link>
